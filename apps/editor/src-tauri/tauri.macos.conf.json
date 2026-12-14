@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Noesis Editor",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 980,
+        "minHeight": 600,
+        "center": true,
+        "resizable": true,
+        "decorations": true,
+        "dragDropEnabled": false,
+        "backgroundColor": "#121212",
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 14,
+          "y": 25
+        }
+      }
+    ]
+  }
+}

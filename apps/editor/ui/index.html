@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#121212">
+  <meta name="description" content="Noesis Editor: write a program, supply a report, grant or withhold one assessment, and inspect the record.">
+  <title>Noesis Editor</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 20"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3L12 3Z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7m2-4v5l3 2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h5l3 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7Z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8V4Z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-test" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v7l-6 9a1.3 1.3 0 0 0 1 2h14a1.3 1.3 0 0 0 1-2l-6-9V3M8 15h8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3-.8 3-2.8 1L3 6l-2 4 2 2v2l-2 2 2 4 2.4-1 2.8 1 .8 3h6l.8-3 2.8-1 2.4 1 2-4-2-2v-2l2-2-2-4-2.4 1-2.8-1L15 3H9Z" transform="translate(2 0) scale(.83)"/><circle cx="12" cy="11" r="3"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 9h6v6H9V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V9Z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h5"/></symbol>
+  <symbol id="i-braces" viewBox="0 0 24 24"><path d="M9 3H7v6l-3 3 3 3v6h2M15 3h2v6l3 3-3 3v6h-2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+  <symbol id="i-trace" viewBox="0 0 24 24"><path d="M5 3v14a3 3 0 0 0 3 3h2M5 7h6m-6 7h10"/><rect x="11" y="4" width="9" height="6" rx="2"/><rect x="15" y="11" width="6" height="6" rx="2"/><path d="M13 20h7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 16v5h16v-5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0 1 10 4 8.5 8.5 0 1 0 20 14Z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8l9-5Zm0 10v9M3 8l9 5 9-5M7 5.8l9 5V16"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M6 7.5v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-2M12 12.5v4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6L12 3Zm-3.2 9 2.3 2.3 4.2-4.6"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6m-6 4h3"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.3L20 15.5M20 20v-4.5h-4.5"/></symbol>
+</defs></svg>
+<div class="app" id="app" data-sidebar="open">
+  <header class="titlebar" data-tauri-drag-region>
+    <button id="sidebar-toggle" class="titlebar-sidebar-toggle" type="button" title="Collapse sidebar (⌘B)" aria-label="Collapse sidebar" aria-pressed="false">
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><line x1="5.5" y1="2.5" x2="5.5" y2="13.5" stroke="currentColor" stroke-width="1.3"/></svg>
+    </button>
+    <div class="titlebar-sidebar" data-tauri-drag-region>
+      <span class="traffic-gutter" aria-hidden="true"></span>
+      <div class="sidebar-switch" role="group" aria-label="Workspace view">
+        <button class="sidebar-switch-item" type="button" data-view="editor" title="Editor (⌥1)" aria-label="Editor" aria-pressed="true">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 5 1.7 8l2.9 3M11.4 5l2.9 3-2.9 3M9.2 3.6 6.8 12.4"/></svg>
+        </button>
+        <button class="sidebar-switch-item" type="button" data-view="history" title="Run history (⌥2)" aria-label="Run history" aria-pressed="false">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 8a5.6 5.6 0 1 0 1.7-4"/><path d="M2.2 2.6v2.6h2.6M8 5.2v3l2 1.3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="titlebar-workspace" data-tauri-drag-region>
+      <span class="titlebar-separator" aria-hidden="true"></span>
+      <h1 class="titlebar-title" data-tauri-drag-region>
+        <span class="titlebar-title-project" id="project-name">Decisions</span>
+        <span class="titlebar-title-branch" id="titlebar-context">patch.noe</span>
+      </h1>
+      <span class="titlebar-spacer" data-tauri-drag-region></span>
+    </div>
+  </header>
+
+  <div class="workbench" id="workbench">
+    <aside class="rail sidebar" id="sidebar" aria-label="Workspace files">
+      <div class="sidebar-head">
+        <button id="new-file" class="sidebar-primary" type="button" title="Create a new file"><svg class="icon"><use href="#i-plus"/></svg>New file</button>
+      </div>
+      <div class="sidebar-list">
+        <button class="sidebar-group-head" id="toggle-files" type="button" aria-expanded="true" aria-controls="file-tree">
+          <svg class="icon sidebar-disclosure" aria-hidden="true"><use href="#i-chevron"/></svg>
+          <span class="sidebar-group-name" id="project-slug">decisions</span>
+          <span class="sidebar-group-count" id="file-total">0</span>
+        </button>
+        <div class="file-tree" id="file-tree" aria-label="Workspace files"></div>
+        <button class="sidebar-quiet-row" id="import-file" type="button"><svg class="icon"><use href="#i-upload"/></svg>Import a file</button>
+      </div>
+      <div class="sidebar-foot">
+        <button id="settings-button" class="settings-row" type="button" aria-haspopup="dialog" title="Settings (⌘,)">
+          <svg class="settings-row-glyph" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="10" cy="4.5" r="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="6" cy="11.5" r="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span class="settings-row-label">Settings</span>
+          <kbd>⌘,</kbd>
+        </button>
+      </div>
+      <div class="sidebar-resize" id="sidebar-resize" role="separator" aria-orientation="vertical" title="Drag to resize the sidebar"></div>
+    </aside>
+
+    <main class="detail" id="detail">
+      <section class="view" id="view-editor" aria-label="Editor">
+        <div class="view-toolbar" id="draft-bar" aria-label="Draft">
+          <label class="toolbar-field"><span class="toolbar-label">Program</span><select id="program-select" aria-label="Program file"></select></label>
+          <svg class="icon"><use href="#i-arrow"/></svg>
+          <label class="toolbar-field"><span class="toolbar-label">Evidence</span><select id="evidence-select" aria-label="Evidence file"></select></label>
+          <span class="fork-chip" id="fork-chip" hidden><svg class="icon"><use href="#i-fork"/></svg><span id="fork-label"></span><button id="cancel-fork" type="button" aria-label="Leave the fork" title="Leave the fork"><svg class="icon"><use href="#i-x"/></svg></button></span>
+          <span class="draft-state" id="draft-state"></span>
+          <span class="toolbar-spacer"></span>
+          <button class="button" id="deny-button" type="button" title="Record a denial (⌘⇧↵)"><svg class="icon"><use href="#i-minus"/></svg>Record denial</button>
+          <button class="button primary" id="run-button" type="button" title="Allow one assessment and record it (⌘↵)"><svg class="icon fill-icon"><use href="#i-play"/></svg><span>Allow &amp; run</span><kbd>⌘↵</kbd></button>
+        </div>
+        <div class="work-split">
+          <div class="pane-column">
+            <section class="pane editor-pane" aria-label="Files">
+              <header class="pane-header"><div class="pane-tabs" id="editor-tabs" role="tablist" aria-label="Open files"></div><div class="pane-actions"><span id="language-label">Noesis</span><button class="icon-button small" id="format-code" type="button" aria-label="Format JSON or trim trailing whitespace" title="Format JSON / clean whitespace"><svg class="icon"><use href="#i-braces"/></svg></button></div></header>
+              <div class="editor-wrap"><div class="line-gutter"><div id="line-numbers"></div></div><div class="editor-code"><div class="highlight-scroll" aria-hidden="true"><pre id="code-highlight"></pre></div><textarea id="code-editor" aria-label="Code editor" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off"></textarea></div></div>
+              <footer class="pane-footer"><span id="cursor-position">Ln 1, Col 1</span><button class="diagnostic-line" id="diagnostic-line" type="button" hidden></button><span class="pane-footer-fill"></span><span class="pane-footer-path" id="editor-path">decisions / patch.noe</span><span>UTF-8</span><span id="editor-lines">0 lines</span></footer>
+            </section>
+            <section class="pane output-pane" aria-label="Decision">
+              <header class="pane-header"><div class="pane-tabs" role="tablist" aria-label="Decision tabs"><button class="output-tab active" data-output="overview" role="tab" aria-selected="true" type="button">Overview<span class="tab-count" id="checks-count">0</span></button><button class="output-tab" data-output="trace" role="tab" aria-selected="false" type="button">Trace</button><button class="output-tab" data-output="changes" role="tab" aria-selected="false" type="button">Changes<span class="tab-count" id="changes-count">0</span></button></div><div class="pane-actions"><span id="result-time"></span><button class="icon-button small" id="export-run" type="button" aria-label="Export this record as JSON" title="Export record JSON"><svg class="icon"><use href="#i-download"/></svg></button><button class="icon-button small" id="clear-output" type="button" aria-label="Return to the draft" title="Return to the draft"><svg class="icon"><use href="#i-reset"/></svg></button></div></header>
+              <div class="output-content" id="output-content" aria-live="polite"></div>
+            </section>
+          </div>
+          <aside class="inspector" aria-label="Decision details">
+            <section class="inspector-section">
+              <div class="card-heading"><h2 id="inspector-title">Draft preview</h2><span class="status-pill neutral" id="run-status">Draft</span></div>
+              <div class="checks-stat"><span id="checks-value">—</span><p id="checks-caption">Checks declared</p></div>
+              <div class="detail-rows"><div><span><svg class="icon"><use href="#i-spark"/></svg>Proposal</span><strong id="summary-proposal">—</strong></div><div><span><svg class="icon"><use href="#i-shield"/></svg>Host grant</span><strong id="summary-grant">—</strong></div><div><span><svg class="icon"><use href="#i-box"/></svg>Wasm</span><strong id="summary-wasm">—</strong></div></div>
+            </section>
+            <section class="inspector-section">
+              <div class="section-label">Decision path</div>
+              <div class="execution-flow" id="execution-flow"><p class="muted-small">Write a program to follow its path.</p></div>
+              <button class="text-button trace-link" id="view-full-trace" type="button">View full trace<svg class="icon"><use href="#i-trace"/></svg></button>
+            </section>
+            <section class="inspector-section">
+              <div class="section-label">Environment</div>
+              <div class="detail-rows"><div><span>Engine</span><strong id="env-engine">Rust core</strong></div><div><span>Sandbox</span><strong>Wasm · 0 imports</strong></div><div><span>Proposals</span><strong>Rule planner</strong></div><div><span>Ledger</span><strong id="env-ledger">—</strong></div></div>
+            </section>
+            <section class="inspector-section">
+              <div class="section-label">Change one fact</div>
+              <p class="fork-note">Fork a saved decision, edit its evidence, and see what moved.</p>
+              <button class="button" id="fork-button" type="button" disabled><svg class="icon"><use href="#i-fork"/></svg>Fork evidence</button>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-history" hidden aria-label="Run history">
+        <div class="view-toolbar">
+          <div class="search-input"><svg class="icon"><use href="#i-search"/></svg><input id="history-search" type="search" aria-label="Search run history" placeholder="Find a decision…"></div>
+          <select id="history-filter" aria-label="Filter run history"><option value="all">All decisions</option><option value="passed">Passed</option><option value="failed">Failed</option><option value="denied">Denied</option><option value="skipped">Skipped</option><option value="blocked">Blocked</option><option value="unknown">Unknown</option><option value="forks">Forks</option></select>
+          <span class="toolbar-spacer"></span>
+          <button class="button" id="verify-file" type="button"><svg class="icon"><use href="#i-shield"/></svg>Verify a record file</button>
+          <button class="icon-button" id="refresh-history" type="button" aria-label="Refresh run history" title="Refresh run history"><svg class="icon"><use href="#i-refresh"/></svg></button>
+        </div>
+        <div class="history-table" id="history-table"></div>
+        <div class="history-footer">The 50 newest decisions are listed. The ledger is append-only: a record cannot be edited or removed here.</div>
+      </section>
+    </main>
+  </div>
+
+  <div class="footer-stack" id="footer-stack">
+    <div class="status-bar" id="status-bar" role="group" aria-label="Workspace status">
+      <div class="status-metrics" role="group" aria-label="Status metrics">
+        <button class="status-metric" id="status-engine" type="button" title="About the editor">
+          <span class="status-metric-label">Engine</span>
+          <span class="status-indicator" id="status-indicator" data-state="connecting" aria-hidden="true"></span>
+          <span class="status-metric-value" id="engine-chip">connecting</span>
+        </button>
+        <button class="status-metric" id="status-ledger-button" type="button" title="Where decisions are kept">
+          <span class="status-metric-label">Ledger</span>
+          <span class="status-metric-value" id="status-ledger">—</span>
+        </button>
+        <button class="status-metric" id="status-decisions" type="button" title="Open run history">
+          <span class="status-metric-label">Decisions</span>
+          <span class="status-metric-value" id="history-count">0</span>
+        </button>
+        <span class="status-metric is-wide" role="status">
+          <span class="status-metric-label">State</span>
+          <span class="status-metric-value" id="footer-status">Nothing is recorded until you decide the grant.</span>
+        </span>
+      </div>
+      <div class="status-bar-trailing">
+        <span class="status-save" id="save-status">Saved locally</span>
+        <button class="status-more-btn" id="command-button" type="button" aria-label="Open quick actions">Actions <kbd>⌘K</kbd></button>
+        <button class="status-more-btn" id="shortcuts-button" type="button">Shortcuts</button>
+        <button class="status-more-btn" id="about-button" type="button">About <span id="version-label">v0.0.1</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="app-dialog" class="app-dialog"><div id="dialog-content"></div></dialog>
+<dialog id="command-dialog" class="command-dialog"><div class="command-input"><span class="mono" aria-hidden="true">›</span><input id="command-search" type="search" placeholder="What would you like to do?" aria-label="Search actions"><kbd>ESC</kbd></div><div id="command-results"></div><div class="command-footer">From rule to receipt.<span>↑ ↓ navigate · ↵ select</span></div></dialog>
+<input type="file" id="file-input" accept=".noe,.json,.md,.txt" hidden>
+<input type="file" id="record-input" accept=".json" hidden>
+</body>
+</html>

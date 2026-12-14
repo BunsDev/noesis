@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-ui",
+  "description": "The editor's local interface. It may start a window drag from the title bar it draws itself. No other core or plugin permission is granted; the interface reaches the host only through the application's own noesis command.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:window:allow-start-dragging"
+  ]
+}

@@ -1,0 +1,41 @@
+# Changelog
+
+Changes to the Noesis Editor. The editor is versioned separately from the Noesis workspace.
+
+## 0.0.1
+
+The first version: a Tauri 2 desktop editor for the Noesis 0.2 core.
+
+### Added
+
+- **Drafts.** A draft pairs one program with one report. The preview parses, type-checks, binds and plans on every edit and records nothing. A mistake is reported with its file, line and column.
+- **Decisions.** **Allow & run** grants one assessment. **Record denial** records the same request with the grant withheld. Both write an attempt and a receipt to the ledger.
+- **Forks.** A saved decision can be forked with changed evidence. The program is locked to the parent's and the fork needs its own grant.
+- **Inspection.** **Overview**, **Trace** and **Changes** for a draft or a saved decision, including the replay result and the SHA-256 digests.
+- **Run history.** The 50 newest decisions, with search and status filters.
+- **Verification.** An exported record file can be replayed and checked.
+- **Exports.** A record, one file, or the whole workspace, written to the downloads folder without replacing an existing file.
+- **Workspace.** Files kept in the window's local storage, seeded from the shipped examples. New programs arrive with a matching report, and a report template can be generated from a program's inputs.
+- **Quick actions and shortcuts.** A command palette, and shortcuts for the grant, the sidebar, settings and navigation.
+- **The Coven shell.** The window follows the OpenCoven desktop shell used by Psyche Build: an overlay title bar on macOS, the sidebar on the canvas, and the workspace as one raised card with a status bar. Inter, EB Garamond and JetBrains Mono are bundled.
+- **Checks.** Engine tests, and an interface check that drives the real interface against the real engine in headless Chromium. Both run in CI on macOS.
+
+### Reviewed before merge
+
+A correctness and security review of the first version confirmed twelve findings, all fixed before this version was merged. The two that mattered most: moving between tabs could undo a chosen program and report pairing, and a double press or held shortcut could record a decision more than once. The [editor notes](../../docs/EDITOR.md#review-before-the-first-merge) list every finding, its fix, and the check that covers it.
+
+### Boundary
+
+- The interface reaches the host through one command with ten operations.
+- The window's only permission is to start a window drag from its own title bar.
+- No Tauri plugin is installed.
+- The content security policy allows scripts, styles, fonts and images from the bundle only.
+
+### Known limits
+
+- Files are not opened or saved in place on disk.
+- Proposals come from the rule planner only.
+- One dark presentation.
+- The macOS window controls stay visible while the sidebar is collapsed.
+- Linux keeps its system title bar. Windows is not supported by the core.
+- Packaging, signing and notarization are untested.
