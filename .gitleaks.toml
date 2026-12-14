@@ -1,0 +1,22 @@
+[extend]
+useDefault = true
+
+# Verified, deterministic request digests from the eight synthetic 0.1 fixtures.
+# Limit the exception to this rule, path and these exact SHA-256 values.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+condition = "AND"
+paths = ['(^|/)fixtures/legacy\.json$']
+regexTarget = "secret"
+regexes = [
+  '^63f92501c20b361ab0aba3fdfa60ec8c568ba5a0f94b125bef1af66b99644599$',
+  '^13bd32b9a634be29c9fa7b470be54ec3e398fc64909c86861b869ce5960575db$',
+  '^7f6503bee02913994da1fd0d967e7c3283d14dd296da0e1f1532615a39c4a60f$',
+  '^c2a72ae8390c002810fd14c69fea5750fdd9fdfa01fd0b70b3eb625ff84a2c31$',
+  '^8859635989c88b5018ed59e30f05fb4b9248c488b47f230e2bf6d39e68b711d2$',
+  '^84c8b31a9f2fdb1c45ae98e7928ac914bb71b0a2097fcdd38362620f323b82db$',
+  '^d04e1ccc5fd6e84dfe4d379fe8c907eac861f56d29de14df681b28e481f032fa$',
+  '^84c11b135a658b7d5400b8e2f87bd503c30e7be68df3e85b4aaf0f0d02cd405f$',
+]

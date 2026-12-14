@@ -1,0 +1,44 @@
+{
+  "name": "noesis-local",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24.2.0"
+  },
+  "exports": "./packages/sdk/dist/index.js",
+  "types": "./packages/sdk/dist/index.d.ts",
+  "bin": {
+    "noesis": "./bin/noesis.js"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "web": "vite build apps/workbench",
+    "native": "cargo build --locked --workspace && node scripts/addon.ts",
+    "build": "npm run web && cargo build --release --workspace --locked && node scripts/addon.ts release && tsc -p packages/sdk",
+    "start": "node bin/noesis.js studio",
+    "demo": "cargo run --locked -q --bin noesis -- demo",
+    "check": "cargo run --locked -q --bin noesis -- check examples/patch.noe && tsc -p packages/sdk && tsc --noEmit",
+    "lint": "biome check --error-on-warnings . && cargo fmt --all --check && cargo clippy --locked --workspace --all-targets -- -D warnings",
+    "test": "npm run web && npm run native && npm run check && cargo test --workspace --locked && node --test tests/integration/*.test.ts",
+    "e2e": "playwright test",
+    "differential": "node tests/conformance/differential.ts",
+    "verify": "npm run test && npm run lint && npm run build && npm run e2e",
+    "benchmark": "node tests/conformance/benchmark.ts",
+    "reference": "node tests/conformance/reference.ts",
+    "prepare": "if [ -e .git ]; then node scripts/install-hooks.ts; fi",
+    "hooks:install": "node scripts/install-hooks.ts --explicit",
+    "secrets:check": "node scripts/check-secrets.ts",
+    "test:hooks": "node --test tests/hooks/*.test.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.0",
+    "typescript": "~5.9.3",
+    "@types/node": "^24",
+    "@playwright/test": "1.61.1"
+  }
+}
