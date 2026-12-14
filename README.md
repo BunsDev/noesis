@@ -74,6 +74,19 @@ The failed fork exits 1 intentionally. Run and fork accept `--input FILE` (requi
 
 Verification always prints JSON. A consistent failed decision verifies with exit 0. Only run and fork use the assessment exit mapping. Studio accepts ports 0–65535, with 0 asking the OS for a free port.
 
+## Desktop editor
+
+![The Noesis Editor: a program, its decision preview and the decision path in one window](docs/images/editor/window.png)
+
+An early desktop editor (0.0.1) lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
+
+```sh
+cargo install tauri-cli --version "^2" --locked
+npm run editor
+```
+
+The window has one host command and one permission, and it keeps its own ledger unless `NOESIS_DB` is set. It runs from source and is not packaged for distribution. See the [editor README](apps/editor/README.md) for a walkthrough with screenshots and the [editor notes](docs/EDITOR.md) for its design.
+
 ## Embedding
 
 After `npm run build`, the private workspace exports a synchronous Node SDK. The Node-API addon belongs to the current platform and must be rebuilt after changing OS or CPU architecture.

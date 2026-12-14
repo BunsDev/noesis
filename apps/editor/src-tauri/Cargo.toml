@@ -1,0 +1,26 @@
+[package]
+name = "noesis-editor"
+version = "0.0.1"
+description = "A desktop editor for Noesis programs, reports and decision records"
+edition = "2024"
+publish = false
+default-run = "noesis-editor"
+
+# The editor is its own Cargo workspace so the root workspace, its lockfile and
+# its CI stay free of the desktop WebView toolchain.
+[workspace]
+
+[lib]
+name = "noesis_editor_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+noesis-core = { path = "../../../crates/core" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+
+[dev-dependencies]
+tempfile = "3"

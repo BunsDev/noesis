@@ -32,3 +32,33 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run verify
       - run: 'npm run demo -- --db :memory:'
+      - name: Keep the browser trace when a test fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-${{ matrix.os }}
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
+  editor:
+    # The desktop editor is its own Cargo workspace. macOS needs no extra system packages for its WebView.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6 with SHA-256 repository support
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: rustup update stable && rustup default stable
+      - run: rustup component add rustfmt clippy
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Format and lint the editor
+        working-directory: apps/editor/src-tauri
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - run: npm run editor:test
+      - run: npm run editor:check
