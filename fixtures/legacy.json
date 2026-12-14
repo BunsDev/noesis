@@ -1,0 +1,2120 @@
+{
+  "plans": [
+    {
+      "program": {
+        "familiar": "Hekate",
+        "intent": "Assess a patch against its test report",
+        "inputs": [
+          {
+            "name": "total",
+            "type": "int"
+          },
+          {
+            "name": "passed",
+            "type": "int"
+          },
+          {
+            "name": "flaky",
+            "type": "int"
+          },
+          {
+            "name": "clean",
+            "type": "bool"
+          }
+        ],
+        "beliefs": [
+          {
+            "name": "complete",
+            "node": {
+              "kind": "binary",
+              "op": "and",
+              "left": {
+                "kind": "binary",
+                "op": ">",
+                "left": {
+                  "kind": "ref",
+                  "name": "total",
+                  "index": 0,
+                  "type": "int"
+                },
+                "right": {
+                  "kind": "const",
+                  "value": 0,
+                  "type": "int"
+                },
+                "type": "bool"
+              },
+              "right": {
+                "kind": "binary",
+                "op": "==",
+                "left": {
+                  "kind": "ref",
+                  "name": "passed",
+                  "index": 1,
+                  "type": "int"
+                },
+                "right": {
+                  "kind": "ref",
+                  "name": "total",
+                  "index": 0,
+                  "type": "int"
+                },
+                "type": "bool"
+              },
+              "type": "bool"
+            },
+            "rule": "total > 0 and passed == total",
+            "depends": [
+              "total",
+              "passed"
+            ],
+            "line": 8
+          },
+          {
+            "name": "stable",
+            "node": {
+              "kind": "binary",
+              "op": "==",
+              "left": {
+                "kind": "ref",
+                "name": "flaky",
+                "index": 2,
+                "type": "int"
+              },
+              "right": {
+                "kind": "const",
+                "value": 0,
+                "type": "int"
+              },
+              "type": "bool"
+            },
+            "rule": "flaky == 0",
+            "depends": [
+              "flaky"
+            ],
+            "line": 9
+          }
+        ],
+        "when": {
+          "node": {
+            "kind": "binary",
+            "op": ">",
+            "left": {
+              "kind": "ref",
+              "name": "total",
+              "index": 0,
+              "type": "int"
+            },
+            "right": {
+              "kind": "const",
+              "value": 0,
+              "type": "int"
+            },
+            "type": "bool"
+          },
+          "rule": "total > 0",
+          "depends": [
+            "total"
+          ],
+          "line": 11
+        },
+        "checks": [
+          {
+            "label": "Every test passed",
+            "node": {
+              "kind": "ref",
+              "name": "complete",
+              "index": 4,
+              "type": "bool"
+            },
+            "rule": "complete",
+            "depends": [
+              "complete"
+            ],
+            "line": 13
+          },
+          {
+            "label": "No flaky tests",
+            "node": {
+              "kind": "ref",
+              "name": "stable",
+              "index": 5,
+              "type": "bool"
+            },
+            "rule": "stable",
+            "depends": [
+              "stable"
+            ],
+            "line": 14
+          },
+          {
+            "label": "Clean build",
+            "node": {
+              "kind": "ref",
+              "name": "clean",
+              "index": 3,
+              "type": "bool"
+            },
+            "rule": "clean",
+            "depends": [
+              "clean"
+            ],
+            "line": 15
+          }
+        ],
+        "view": {
+          "title": "Patch review",
+          "fields": [
+            {
+              "name": "passed",
+              "label": "Passed"
+            },
+            {
+              "name": "total",
+              "label": "Tests"
+            },
+            {
+              "name": "stable",
+              "label": "Stable"
+            },
+            {
+              "name": "clean",
+              "label": "Clean"
+            }
+          ]
+        }
+      },
+      "values": [
+        12,
+        12,
+        0,
+        true,
+        true,
+        true
+      ],
+      "snapshot": {
+        "engine": "noesis/0.1",
+        "familiar": "Hekate",
+        "intent": "Assess a patch against its test report",
+        "sourceHash": "1ad5cfbc1841175b3e622472b62741ec615991099c6c602a3f2bf31e23a868f5",
+        "evidenceHash": "b3dcc8eecd57869e31e085682313ee8fe3cf6b26b98537de397f0e1435e9d797",
+        "evidence": {
+          "revision": "r08",
+          "facts": {
+            "total": 12,
+            "passed": 12,
+            "flaky": 0,
+            "clean": true
+          }
+        },
+        "beliefs": [
+          {
+            "name": "complete",
+            "value": true,
+            "rule": "total > 0 and passed == total",
+            "depends": [
+              "total",
+              "passed"
+            ],
+            "line": 8
+          },
+          {
+            "name": "stable",
+            "value": true,
+            "rule": "flaky == 0",
+            "depends": [
+              "flaky"
+            ],
+            "line": 9
+          }
+        ],
+        "view": {
+          "title": "Patch review",
+          "fields": [
+            {
+              "name": "passed",
+              "label": "Passed",
+              "value": 12
+            },
+            {
+              "name": "total",
+              "label": "Tests",
+              "value": 12
+            },
+            {
+              "name": "stable",
+              "label": "Stable",
+              "value": true
+            },
+            {
+              "name": "clean",
+              "label": "Clean",
+              "value": true
+            }
+          ]
+        },
+        "guard": {
+          "rule": "total > 0",
+          "depends": [
+            "total"
+          ],
+          "value": true
+        },
+        "rules": [
+          {
+            "label": "Every test passed",
+            "rule": "complete",
+            "depends": [
+              "complete"
+            ],
+            "line": 13
+          },
+          {
+            "label": "No flaky tests",
+            "rule": "stable",
+            "depends": [
+              "stable"
+            ],
+            "line": 14
+          },
+          {
+            "label": "Clean build",
+            "rule": "clean",
+            "depends": [
+              "clean"
+            ],
+            "line": 15
+          }
+        ]
+      }
+    },
+    {
+      "program": {
+        "familiar": "Sage",
+        "intent": "Check a research brief before editorial review",
+        "inputs": [
+          {
+            "name": "sources",
+            "type": "int"
+          },
+          {
+            "name": "primary",
+            "type": "int"
+          },
+          {
+            "name": "unattributed",
+            "type": "int"
+          },
+          {
+            "name": "reviewed",
+            "type": "bool"
+          }
+        ],
+        "beliefs": [
+          {
+            "name": "corroborated",
+            "node": {
+              "kind": "binary",
+              "op": "and",
+              "left": {
+                "kind": "binary",
+                "op": ">=",
+                "left": {
+                  "kind": "ref",
+                  "name": "primary",
+                  "index": 1,
+                  "type": "int"
+                },
+                "right": {
+                  "kind": "const",
+                  "value": 2,
+                  "type": "int"
+                },
+                "type": "bool"
+              },
+              "right": {
+                "kind": "binary",
+                "op": "<=",
+                "left": {
+                  "kind": "ref",
+                  "name": "primary",
+                  "index": 1,
+                  "type": "int"
+                },
+                "right": {
+                  "kind": "ref",
+                  "name": "sources",
+                  "index": 0,
+                  "type": "int"
+                },
+                "type": "bool"
+              },
+              "type": "bool"
+            },
+            "rule": "primary >= 2 and primary <= sources",
+            "depends": [
+              "primary",
+              "sources"
+            ],
+            "line": 7
+          },
+          {
+            "name": "attributable",
+            "node": {
+              "kind": "binary",
+              "op": "==",
+              "left": {
+                "kind": "ref",
+                "name": "unattributed",
+                "index": 2,
+                "type": "int"
+              },
+              "right": {
+                "kind": "const",
+                "value": 0,
+                "type": "int"
+              },
+              "type": "bool"
+            },
+            "rule": "unattributed == 0",
+            "depends": [
+              "unattributed"
+            ],
+            "line": 8
+          }
+        ],
+        "when": {
+          "node": {
+            "kind": "binary",
+            "op": ">",
+            "left": {
+              "kind": "ref",
+              "name": "sources",
+              "index": 0,
+              "type": "int"
+            },
+            "right": {
+              "kind": "const",
+              "value": 0,
+              "type": "int"
+            },
+            "type": "bool"
+          },
+          "rule": "sources > 0",
+          "depends": [
+            "sources"
+          ],
+          "line": 10
+        },
+        "checks": [
+          {
+            "label": "At least two primary sources",
+            "node": {
+              "kind": "ref",
+              "name": "corroborated",
+              "index": 4,
+              "type": "bool"
+            },
+            "rule": "corroborated",
+            "depends": [
+              "corroborated"
+            ],
+            "line": 12
+          },
+          {
+            "label": "All claims attributed",
+            "node": {
+              "kind": "ref",
+              "name": "attributable",
+              "index": 5,
+              "type": "bool"
+            },
+            "rule": "attributable",
+            "depends": [
+              "attributable"
+            ],
+            "line": 13
+          },
+          {
+            "label": "Human review recorded",
+            "node": {
+              "kind": "ref",
+              "name": "reviewed",
+              "index": 3,
+              "type": "bool"
+            },
+            "rule": "reviewed",
+            "depends": [
+              "reviewed"
+            ],
+            "line": 14
+          }
+        ],
+        "view": {
+          "title": "Brief review",
+          "fields": [
+            {
+              "name": "sources",
+              "label": "Sources"
+            },
+            {
+              "name": "primary",
+              "label": "Primary"
+            },
+            {
+              "name": "unattributed",
+              "label": "Unattributed"
+            },
+            {
+              "name": "reviewed",
+              "label": "Reviewed"
+            }
+          ]
+        }
+      },
+      "values": [
+        6,
+        2,
+        1,
+        false,
+        true,
+        false
+      ],
+      "snapshot": {
+        "engine": "noesis/0.1",
+        "familiar": "Sage",
+        "intent": "Check a research brief before editorial review",
+        "sourceHash": "eab784a66f7b73c23180e8e6d54014f99ceee9ea1761cb20a8cc3fa6cbf93aaf",
+        "evidenceHash": "ea1c5e2843be68c07cd7f9a43388e0ccc3463b4374c46dd226ea045df7524e92",
+        "evidence": {
+          "revision": "draft-3",
+          "facts": {
+            "sources": 6,
+            "primary": 2,
+            "unattributed": 1,
+            "reviewed": false
+          }
+        },
+        "beliefs": [
+          {
+            "name": "corroborated",
+            "value": true,
+            "rule": "primary >= 2 and primary <= sources",
+            "depends": [
+              "primary",
+              "sources"
+            ],
+            "line": 7
+          },
+          {
+            "name": "attributable",
+            "value": false,
+            "rule": "unattributed == 0",
+            "depends": [
+              "unattributed"
+            ],
+            "line": 8
+          }
+        ],
+        "view": {
+          "title": "Brief review",
+          "fields": [
+            {
+              "name": "sources",
+              "label": "Sources",
+              "value": 6
+            },
+            {
+              "name": "primary",
+              "label": "Primary",
+              "value": 2
+            },
+            {
+              "name": "unattributed",
+              "label": "Unattributed",
+              "value": 1
+            },
+            {
+              "name": "reviewed",
+              "label": "Reviewed",
+              "value": false
+            }
+          ]
+        },
+        "guard": {
+          "rule": "sources > 0",
+          "depends": [
+            "sources"
+          ],
+          "value": true
+        },
+        "rules": [
+          {
+            "label": "At least two primary sources",
+            "rule": "corroborated",
+            "depends": [
+              "corroborated"
+            ],
+            "line": 12
+          },
+          {
+            "label": "All claims attributed",
+            "rule": "attributable",
+            "depends": [
+              "attributable"
+            ],
+            "line": 13
+          },
+          {
+            "label": "Human review recorded",
+            "rule": "reviewed",
+            "depends": [
+              "reviewed"
+            ],
+            "line": 14
+          }
+        ]
+      }
+    },
+    {
+      "program": {
+        "familiar": "Hekate",
+        "intent": "Check whether a recovered reply belongs to this run",
+        "inputs": [
+          {
+            "name": "expectedSession",
+            "type": "int"
+          },
+          {
+            "name": "observedSession",
+            "type": "int"
+          },
+          {
+            "name": "expectedRun",
+            "type": "int"
+          },
+          {
+            "name": "observedRun",
+            "type": "int"
+          },
+          {
+            "name": "hasReply",
+            "type": "bool"
+          },
+          {
+            "name": "withdrawn",
+            "type": "bool"
+          }
+        ],
+        "beliefs": [
+          {
+            "name": "linked",
+            "node": {
+              "kind": "binary",
+              "op": "and",
+              "left": {
+                "kind": "binary",
+                "op": "==",
+                "left": {
+                  "kind": "ref",
+                  "name": "expectedRun",
+                  "index": 2,
+                  "type": "int"
+                },
+                "right": {
+                  "kind": "ref",
+                  "name": "observedRun",
+                  "index": 3,
+                  "type": "int"
+                },
+                "type": "bool"
+              },
+              "right": {
+                "kind": "binary",
+                "op": "==",
+                "left": {
+                  "kind": "ref",
+                  "name": "expectedSession",
+                  "index": 0,
+                  "type": "int"
+                },
+                "right": {
+                  "kind": "ref",
+                  "name": "observedSession",
+                  "index": 1,
+                  "type": "int"
+                },
+                "type": "bool"
+              },
+              "type": "bool"
+            },
+            "rule": "expectedRun == observedRun and expectedSession == observedSession",
+            "depends": [
+              "expectedRun",
+              "observedRun",
+              "expectedSession",
+              "observedSession"
+            ],
+            "line": 11
+          },
+          {
+            "name": "available",
+            "node": {
+              "kind": "binary",
+              "op": "and",
+              "left": {
+                "kind": "ref",
+                "name": "hasReply",
+                "index": 4,
+                "type": "bool"
+              },
+              "right": {
+                "kind": "not",
+                "arg": {
+                  "kind": "ref",
+                  "name": "withdrawn",
+                  "index": 5,
+                  "type": "bool"
+                },
+                "type": "bool"
+              },
+              "type": "bool"
+            },
+            "rule": "hasReply and not withdrawn",
+            "depends": [
+              "hasReply",
+              "withdrawn"
+            ],
+            "line": 12
+          },
+          {
+            "name": "eligible",
+            "node": {
+              "kind": "binary",
+              "op": "and",
+              "left": {
+                "kind": "ref",
+                "name": "linked",
+                "index": 6,
+                "type": "bool"
+              },
+              "right": {
+                "kind": "ref",
+                "name": "available",
+                "index": 7,
+                "type": "bool"
+              },
+              "type": "bool"
+            },
+            "rule": "linked and available",
+            "depends": [
+              "linked",
+              "available"
+            ],
+            "line": 13
+          }
+        ],
+        "when": {
+          "node": {
+            "kind": "binary",
+            "op": "and",
+            "left": {
+              "kind": "binary",
+              "op": ">",
+              "left": {
+                "kind": "ref",
+                "name": "expectedSession",
+                "index": 0,
+                "type": "int"
+              },
+              "right": {
+                "kind": "const",
+                "value": 0,
+                "type": "int"
+              },
+              "type": "bool"
+            },
+            "right": {
+              "kind": "binary",
+              "op": ">",
+              "left": {
+                "kind": "ref",
+                "name": "expectedRun",
+                "index": 2,
+                "type": "int"
+              },
+              "right": {
+                "kind": "const",
+                "value": 0,
+                "type": "int"
+              },
+              "type": "bool"
+            },
+            "type": "bool"
+          },
+          "rule": "expectedSession > 0 and expectedRun > 0",
+          "depends": [
+            "expectedSession",
+            "expectedRun"
+          ],
+          "line": 15
+        },
+        "checks": [
+          {
+            "label": "The run and the session match",
+            "node": {
+              "kind": "ref",
+              "name": "linked",
+              "index": 6,
+              "type": "bool"
+            },
+            "rule": "linked",
+            "depends": [
+              "linked"
+            ],
+            "line": 17
+          },
+          {
+            "label": "Reply present and active",
+            "node": {
+              "kind": "ref",
+              "name": "available",
+              "index": 7,
+              "type": "bool"
+            },
+            "rule": "available",
+            "depends": [
+              "available"
+            ],
+            "line": 18
+          }
+        ],
+        "view": {
+          "title": "Reply continuity",
+          "fields": [
+            {
+              "name": "expectedRun",
+              "label": "Expected run"
+            },
+            {
+              "name": "observedRun",
+              "label": "Source run"
+            },
+            {
+              "name": "linked",
+              "label": "Linked"
+            },
+            {
+              "name": "eligible",
+              "label": "Eligible"
+            }
+          ]
+        }
+      },
+      "values": [
+        42,
+        41,
+        130,
+        130,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "snapshot": {
+        "engine": "noesis/0.1",
+        "familiar": "Hekate",
+        "intent": "Check whether a recovered reply belongs to this run",
+        "sourceHash": "bd63ceede0308b20acd9b3772862361d7460841a1d463d806301856dd6d7880a",
+        "evidenceHash": "990b9f15d654af01bea9e92008d05d56b6af131d7693ed357a3832d8761b0c13",
+        "evidence": {
+          "revision": "recovery-1",
+          "facts": {
+            "expectedSession": 42,
+            "observedSession": 41,
+            "expectedRun": 130,
+            "observedRun": 130,
+            "hasReply": true,
+            "withdrawn": false
+          }
+        },
+        "beliefs": [
+          {
+            "name": "linked",
+            "value": false,
+            "rule": "expectedRun == observedRun and expectedSession == observedSession",
+            "depends": [
+              "expectedRun",
+              "observedRun",
+              "expectedSession",
+              "observedSession"
+            ],
+            "line": 11
+          },
+          {
+            "name": "available",
+            "value": true,
+            "rule": "hasReply and not withdrawn",
+            "depends": [
+              "hasReply",
+              "withdrawn"
+            ],
+            "line": 12
+          },
+          {
+            "name": "eligible",
+            "value": false,
+            "rule": "linked and available",
+            "depends": [
+              "linked",
+              "available"
+            ],
+            "line": 13
+          }
+        ],
+        "view": {
+          "title": "Reply continuity",
+          "fields": [
+            {
+              "name": "expectedRun",
+              "label": "Expected run",
+              "value": 130
+            },
+            {
+              "name": "observedRun",
+              "label": "Source run",
+              "value": 130
+            },
+            {
+              "name": "linked",
+              "label": "Linked",
+              "value": false
+            },
+            {
+              "name": "eligible",
+              "label": "Eligible",
+              "value": false
+            }
+          ]
+        },
+        "guard": {
+          "rule": "expectedSession > 0 and expectedRun > 0",
+          "depends": [
+            "expectedSession",
+            "expectedRun"
+          ],
+          "value": true
+        },
+        "rules": [
+          {
+            "label": "The run and the session match",
+            "rule": "linked",
+            "depends": [
+              "linked"
+            ],
+            "line": 17
+          },
+          {
+            "label": "Reply present and active",
+            "rule": "available",
+            "depends": [
+              "available"
+            ],
+            "line": 18
+          }
+        ]
+      }
+    }
+  ],
+  "modules": [
+    "AGFzbQEAAAABCwFgBn9/f39/fwF/AwQDAAAABxwDBmNoZWNrMAAABmNoZWNrMQABBmNoZWNrMgACChADBAAgBAsEACAFCwQAIAML",
+    "AGFzbQEAAAABCwFgBn9/f39/fwF/AwQDAAAABxwDBmNoZWNrMAAABmNoZWNrMQABBmNoZWNrMgACChADBAAgBAsEACAFCwQAIAML",
+    "AGFzbQEAAAABDgFgCX9/f39/f39/fwF/AwMCAAAHEwIGY2hlY2swAAAGY2hlY2sxAAEKCwIEACAGCwQAIAcL"
+  ],
+  "diagnostics": [
+    "1:1  Expected familiar, found <end>",
+    "Expected up to 32 KiB of Noesis source",
+    "9:25  == expects two bool operands",
+    "9:19  not takes a boolean",
+    "9:19  Unknown or forward reference absent",
+    "9:19  Integer out of range",
+    "9:151  Expression nesting exceeds 32"
+  ],
+  "records": [
+    {
+      "id": "patch",
+      "key": "63f92501c20b361ab0aba3fdfa60ec8c568ba5a0f94b125bef1af66b99644599",
+      "parent": null,
+      "createdAt": "2026-12-14T04:36:26.521Z",
+      "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+      "engine": "noesis/0.1",
+      "familiar": "Hekate",
+      "intent": "Assess a patch against its test report",
+      "sourceHash": "1ad5cfbc1841175b3e622472b62741ec615991099c6c602a3f2bf31e23a868f5",
+      "evidenceHash": "b3dcc8eecd57869e31e085682313ee8fe3cf6b26b98537de397f0e1435e9d797",
+      "evidence": {
+        "revision": "r08",
+        "facts": {
+          "total": 12,
+          "passed": 12,
+          "flaky": 0,
+          "clean": true
+        }
+      },
+      "beliefs": [
+        {
+          "name": "complete",
+          "value": true,
+          "rule": "total > 0 and passed == total",
+          "depends": [
+            "total",
+            "passed"
+          ],
+          "line": 8
+        },
+        {
+          "name": "stable",
+          "value": true,
+          "rule": "flaky == 0",
+          "depends": [
+            "flaky"
+          ],
+          "line": 9
+        }
+      ],
+      "view": {
+        "title": "Patch review",
+        "fields": [
+          {
+            "name": "passed",
+            "label": "Passed",
+            "value": 12
+          },
+          {
+            "name": "total",
+            "label": "Tests",
+            "value": 12
+          },
+          {
+            "name": "stable",
+            "label": "Stable",
+            "value": true
+          },
+          {
+            "name": "clean",
+            "label": "Clean",
+            "value": true
+          }
+        ]
+      },
+      "guard": {
+        "rule": "total > 0",
+        "depends": [
+          "total"
+        ],
+        "value": true
+      },
+      "rules": [
+        {
+          "label": "Every test passed",
+          "rule": "complete",
+          "depends": [
+            "complete"
+          ],
+          "line": 13
+        },
+        {
+          "label": "No flaky tests",
+          "rule": "stable",
+          "depends": [
+            "stable"
+          ],
+          "line": 14
+        },
+        {
+          "label": "Clean build",
+          "rule": "clean",
+          "depends": [
+            "clean"
+          ],
+          "line": 15
+        }
+      ],
+      "proposal": {
+        "by": "rule",
+        "action": "assess"
+      },
+      "granted": true,
+      "sandbox": {
+        "backend": "wasm",
+        "moduleHash": "c779917614d3fd81247cae3efe4fe074c532a8f962138aec0855b645b20b5141",
+        "imports": 0
+      },
+      "receipt": {
+        "status": "passed",
+        "reason": "All declared checks passed.",
+        "started": true,
+        "checks": [
+          {
+            "label": "Every test passed",
+            "rule": "complete",
+            "depends": [
+              "complete"
+            ],
+            "line": 13,
+            "passed": true
+          },
+          {
+            "label": "No flaky tests",
+            "rule": "stable",
+            "depends": [
+              "stable"
+            ],
+            "line": 14,
+            "passed": true
+          },
+          {
+            "label": "Clean build",
+            "rule": "clean",
+            "depends": [
+              "clean"
+            ],
+            "line": 15,
+            "passed": true
+          }
+        ],
+        "finishedAt": "2026-12-14T04:36:26.524Z"
+      },
+      "attemptHash": "8a0fc49c328bfc166e32398a48d3013dff587c9df3e857b302543dab15073926",
+      "receiptHash": "6f98c575055997ad04b280ecfc6f6c65761e276701d5d1ee35f7b3d99b484847"
+    },
+    {
+      "id": "research",
+      "key": "13bd32b9a634be29c9fa7b470be54ec3e398fc64909c86861b869ce5960575db",
+      "parent": null,
+      "createdAt": "2026-12-14T04:36:26.525Z",
+      "source": "familiar Sage {\n  intent \"Check a research brief before editorial review\"\n  input sources: int\n  input primary: int\n  input unattributed: int\n  input reviewed: bool\n  belief corroborated = primary >= 2 and primary <= sources\n  belief attributable = unattributed == 0\n\n  propose assess when sources > 0\n  sandbox wasm\n  check \"At least two primary sources\" = corroborated\n  check \"All claims attributed\" = attributable\n  check \"Human review recorded\" = reviewed\n\n  view \"Brief review\" {\n    show sources \"Sources\"\n    show primary \"Primary\"\n    show unattributed \"Unattributed\"\n    show reviewed \"Reviewed\"\n  }\n}\n",
+      "engine": "noesis/0.1",
+      "familiar": "Sage",
+      "intent": "Check a research brief before editorial review",
+      "sourceHash": "eab784a66f7b73c23180e8e6d54014f99ceee9ea1761cb20a8cc3fa6cbf93aaf",
+      "evidenceHash": "ea1c5e2843be68c07cd7f9a43388e0ccc3463b4374c46dd226ea045df7524e92",
+      "evidence": {
+        "revision": "draft-3",
+        "facts": {
+          "sources": 6,
+          "primary": 2,
+          "unattributed": 1,
+          "reviewed": false
+        }
+      },
+      "beliefs": [
+        {
+          "name": "corroborated",
+          "value": true,
+          "rule": "primary >= 2 and primary <= sources",
+          "depends": [
+            "primary",
+            "sources"
+          ],
+          "line": 7
+        },
+        {
+          "name": "attributable",
+          "value": false,
+          "rule": "unattributed == 0",
+          "depends": [
+            "unattributed"
+          ],
+          "line": 8
+        }
+      ],
+      "view": {
+        "title": "Brief review",
+        "fields": [
+          {
+            "name": "sources",
+            "label": "Sources",
+            "value": 6
+          },
+          {
+            "name": "primary",
+            "label": "Primary",
+            "value": 2
+          },
+          {
+            "name": "unattributed",
+            "label": "Unattributed",
+            "value": 1
+          },
+          {
+            "name": "reviewed",
+            "label": "Reviewed",
+            "value": false
+          }
+        ]
+      },
+      "guard": {
+        "rule": "sources > 0",
+        "depends": [
+          "sources"
+        ],
+        "value": true
+      },
+      "rules": [
+        {
+          "label": "At least two primary sources",
+          "rule": "corroborated",
+          "depends": [
+            "corroborated"
+          ],
+          "line": 12
+        },
+        {
+          "label": "All claims attributed",
+          "rule": "attributable",
+          "depends": [
+            "attributable"
+          ],
+          "line": 13
+        },
+        {
+          "label": "Human review recorded",
+          "rule": "reviewed",
+          "depends": [
+            "reviewed"
+          ],
+          "line": 14
+        }
+      ],
+      "proposal": {
+        "by": "rule",
+        "action": "assess"
+      },
+      "granted": true,
+      "sandbox": {
+        "backend": "wasm",
+        "moduleHash": "c779917614d3fd81247cae3efe4fe074c532a8f962138aec0855b645b20b5141",
+        "imports": 0
+      },
+      "receipt": {
+        "status": "failed",
+        "reason": "2 of 3 checks failed.",
+        "started": true,
+        "checks": [
+          {
+            "label": "At least two primary sources",
+            "rule": "corroborated",
+            "depends": [
+              "corroborated"
+            ],
+            "line": 12,
+            "passed": true
+          },
+          {
+            "label": "All claims attributed",
+            "rule": "attributable",
+            "depends": [
+              "attributable"
+            ],
+            "line": 13,
+            "passed": false
+          },
+          {
+            "label": "Human review recorded",
+            "rule": "reviewed",
+            "depends": [
+              "reviewed"
+            ],
+            "line": 14,
+            "passed": false
+          }
+        ],
+        "finishedAt": "2026-12-14T04:36:26.526Z"
+      },
+      "attemptHash": "4018a8a97438331d5ddb0f735d6c07b6d1bf6b3a0caf56b8bfc9790af3d9b14b",
+      "receiptHash": "4111a893c2e78cad4363b3a7ffd410129c62b400cef96c656e7d01d073bf6bb9"
+    },
+    {
+      "id": "continuity",
+      "key": "7f6503bee02913994da1fd0d967e7c3283d14dd296da0e1f1532615a39c4a60f",
+      "parent": null,
+      "createdAt": "2026-12-14T04:36:26.527Z",
+      "source": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply and not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+      "engine": "noesis/0.1",
+      "familiar": "Hekate",
+      "intent": "Check whether a recovered reply belongs to this run",
+      "sourceHash": "bd63ceede0308b20acd9b3772862361d7460841a1d463d806301856dd6d7880a",
+      "evidenceHash": "990b9f15d654af01bea9e92008d05d56b6af131d7693ed357a3832d8761b0c13",
+      "evidence": {
+        "revision": "recovery-1",
+        "facts": {
+          "expectedSession": 42,
+          "observedSession": 41,
+          "expectedRun": 130,
+          "observedRun": 130,
+          "hasReply": true,
+          "withdrawn": false
+        }
+      },
+      "beliefs": [
+        {
+          "name": "linked",
+          "value": false,
+          "rule": "expectedRun == observedRun and expectedSession == observedSession",
+          "depends": [
+            "expectedRun",
+            "observedRun",
+            "expectedSession",
+            "observedSession"
+          ],
+          "line": 11
+        },
+        {
+          "name": "available",
+          "value": true,
+          "rule": "hasReply and not withdrawn",
+          "depends": [
+            "hasReply",
+            "withdrawn"
+          ],
+          "line": 12
+        },
+        {
+          "name": "eligible",
+          "value": false,
+          "rule": "linked and available",
+          "depends": [
+            "linked",
+            "available"
+          ],
+          "line": 13
+        }
+      ],
+      "view": {
+        "title": "Reply continuity",
+        "fields": [
+          {
+            "name": "expectedRun",
+            "label": "Expected run",
+            "value": 130
+          },
+          {
+            "name": "observedRun",
+            "label": "Source run",
+            "value": 130
+          },
+          {
+            "name": "linked",
+            "label": "Linked",
+            "value": false
+          },
+          {
+            "name": "eligible",
+            "label": "Eligible",
+            "value": false
+          }
+        ]
+      },
+      "guard": {
+        "rule": "expectedSession > 0 and expectedRun > 0",
+        "depends": [
+          "expectedSession",
+          "expectedRun"
+        ],
+        "value": true
+      },
+      "rules": [
+        {
+          "label": "The run and the session match",
+          "rule": "linked",
+          "depends": [
+            "linked"
+          ],
+          "line": 17
+        },
+        {
+          "label": "Reply present and active",
+          "rule": "available",
+          "depends": [
+            "available"
+          ],
+          "line": 18
+        }
+      ],
+      "proposal": {
+        "by": "rule",
+        "action": "assess"
+      },
+      "granted": true,
+      "sandbox": {
+        "backend": "wasm",
+        "moduleHash": "2c26dc0e1003ffb06797c93df298c291529ec476514ab0447c52e7fc1e213c89",
+        "imports": 0
+      },
+      "receipt": {
+        "status": "failed",
+        "reason": "1 of 2 checks failed.",
+        "started": true,
+        "checks": [
+          {
+            "label": "The run and the session match",
+            "rule": "linked",
+            "depends": [
+              "linked"
+            ],
+            "line": 17,
+            "passed": false
+          },
+          {
+            "label": "Reply present and active",
+            "rule": "available",
+            "depends": [
+              "available"
+            ],
+            "line": 18,
+            "passed": true
+          }
+        ],
+        "finishedAt": "2026-12-14T04:36:26.528Z"
+      },
+      "attemptHash": "a219f9c725d2e31b869e2aa83047070515957f01c779f34a40b044bb8844bff8",
+      "receiptHash": "053e272ed62daf90623715c7b0b7cf9392b8495fc95eca65330134534a4a96c3"
+    },
+    {
+      "id": "changed",
+      "key": "c2a72ae8390c002810fd14c69fea5750fdd9fdfa01fd0b70b3eb625ff84a2c31",
+      "parent": "patch",
+      "createdAt": "2026-12-14T04:36:26.529Z",
+      "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+      "engine": "noesis/0.1",
+      "familiar": "Hekate",
+      "intent": "Assess a patch against its test report",
+      "sourceHash": "1ad5cfbc1841175b3e622472b62741ec615991099c6c602a3f2bf31e23a868f5",
+      "evidenceHash": "3b156f0185716ecc1010c5c0e29409c22906a648d748ed1b3c692112f5405871",
+      "evidence": {
+        "revision": "r09",
+        "facts": {
+          "total": 12,
+          "passed": 11,
+          "flaky": 1,
+          "clean": true
+        }
+      },
+      "beliefs": [
+        {
+          "name": "complete",
+          "value": false,
+          "rule": "total > 0 and passed == total",
+          "depends": [
+            "total",
+            "passed"
+          ],
+          "line": 8
+        },
+        {
+          "name": "stable",
+          "value": false,
+          "rule": "flaky == 0",
+          "depends": [
+            "flaky"
+          ],
+          "line": 9
+        }
+      ],
+      "view": {
+        "title": "Patch review",
+        "fields": [
+          {
+            "name": "passed",
+            "label": "Passed",
+            "value": 11
+          },
+          {
+            "name": "total",
+            "label": "Tests",
+            "value": 12
+          },
+          {
+            "name": "stable",
+            "label": "Stable",
+            "value": false
+          },
+          {
+            "name": "clean",
+            "label": "Clean",
+            "value": true
+          }
+        ]
+      },
+      "guard": {
+        "rule": "total > 0",
+        "depends": [
+          "total"
+        ],
+        "value": true
+      },
+      "rules": [
+        {
+          "label": "Every test passed",
+          "rule": "complete",
+          "depends": [
+            "complete"
+          ],
+          "line": 13
+        },
+        {
+          "label": "No flaky tests",
+          "rule": "stable",
+          "depends": [
+            "stable"
+          ],
+          "line": 14
+        },
+        {
+          "label": "Clean build",
+          "rule": "clean",
+          "depends": [
+            "clean"
+          ],
+          "line": 15
+        }
+      ],
+      "proposal": {
+        "by": "rule",
+        "action": "assess"
+      },
+      "granted": true,
+      "sandbox": {
+        "backend": "wasm",
+        "moduleHash": "c779917614d3fd81247cae3efe4fe074c532a8f962138aec0855b645b20b5141",
+        "imports": 0
+      },
+      "receipt": {
+        "status": "failed",
+        "reason": "2 of 3 checks failed.",
+        "started": true,
+        "checks": [
+          {
+            "label": "Every test passed",
+            "rule": "complete",
+            "depends": [
+              "complete"
+            ],
+            "line": 13,
+            "passed": false
+          },
+          {
+            "label": "No flaky tests",
+            "rule": "stable",
+            "depends": [
+              "stable"
+            ],
+            "line": 14,
+            "passed": false
+          },
+          {
+            "label": "Clean build",
+            "rule": "clean",
+            "depends": [
+              "clean"
+            ],
+            "line": 15,
+            "passed": true
+          }
+        ],
+        "finishedAt": "2026-12-14T04:36:26.529Z"
+      },
+      "attemptHash": "5b5e105c07110aa25bc92210f0924ccb059b921d6f607306dbc1e77164aa55b0",
+      "receiptHash": "9e35d222b00a45e9d59bd3455986b608185e6bdca78636d9fcc28d65e940774b"
+    },
+    {
+      "id": "denied",
+      "key": "8859635989c88b5018ed59e30f05fb4b9248c488b47f230e2bf6d39e68b711d2",
+      "parent": null,
+      "createdAt": "2026-12-14T04:36:26.530Z",
+      "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+      "engine": "noesis/0.1",
+      "familiar": "Hekate",
+      "intent": "Assess a patch against its test report",
+      "sourceHash": "1ad5cfbc1841175b3e622472b62741ec615991099c6c602a3f2bf31e23a868f5",
+      "evidenceHash": "b3dcc8eecd57869e31e085682313ee8fe3cf6b26b98537de397f0e1435e9d797",
+      "evidence": {
+        "revision": "r08",
+        "facts": {
+          "total": 12,
+          "passed": 12,
+          "flaky": 0,
+          "clean": true
+        }
+      },
+      "beliefs": [
+        {
+          "name": "complete",
+          "value": true,
+          "rule": "total > 0 and passed == total",
+          "depends": [
+            "total",
+            "passed"
+          ],
+          "line": 8
+        },
+        {
+          "name": "stable",
+          "value": true,
+          "rule": "flaky == 0",
+          "depends": [
+            "flaky"
+          ],
+          "line": 9
+        }
+      ],
+      "view": {
+        "title": "Patch review",
+        "fields": [
+          {
+            "name": "passed",
+            "label": "Passed",
+            "value": 12
+          },
+          {
+            "name": "total",
+            "label": "Tests",
+            "value": 12
+          },
+          {
+            "name": "stable",
+            "label": "Stable",
+            "value": true
+          },
+          {
+            "name": "clean",
+            "label": "Clean",
+            "value": true
+          }
+        ]
+      },
+      "guard": {
+        "rule": "total > 0",
+        "depends": [
+          "total"
+        ],
+        "value": true
+      },
+      "rules": [
+        {
+          "label": "Every test passed",
+          "rule": "complete",
+          "depends": [
+            "complete"
+          ],
+          "line": 13
+        },
+        {
+          "label": "No flaky tests",
+          "rule": "stable",
+          "depends": [
+            "stable"
+          ],
+          "line": 14
+        },
+        {
+          "label": "Clean build",
+          "rule": "clean",
+          "depends": [
+            "clean"
+          ],
+          "line": 15
+        }
+      ],
+      "proposal": {
+        "by": "rule",
+        "action": "assess"
+      },
+      "granted": false,
+      "sandbox": {
+        "backend": "wasm",
+        "moduleHash": null,
+        "imports": null
+      },
+      "receipt": {
+        "status": "denied",
+        "reason": "The host did not grant assess for this attempt.",
+        "started": false,
+        "checks": [],
+        "finishedAt": "2026-12-14T04:36:26.531Z"
+      },
+      "attemptHash": "4439622dd5b4cd416e9162a146ed275347c1f33cb3a6606459893926b137c370",
+      "receiptHash": "e649265896b12446221b9e040c6772b9eda629e3c5877f78319ba1bfecae6376"
+    },
+    {
+      "id": "empty",
+      "key": "84c8b31a9f2fdb1c45ae98e7928ac914bb71b0a2097fcdd38362620f323b82db",
+      "parent": null,
+      "createdAt": "2026-12-14T04:36:26.532Z",
+      "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+      "engine": "noesis/0.1",
+      "familiar": "Hekate",
+      "intent": "Assess a patch against its test report",
+      "sourceHash": "1ad5cfbc1841175b3e622472b62741ec615991099c6c602a3f2bf31e23a868f5",
+      "evidenceHash": "84cadd67a6416d5cfe15e144909d2ec9e982c7b36d1b7822d04a5877c128c323",
+      "evidence": {
+        "revision": "empty",
+        "facts": {
+          "total": 0,
+          "passed": 12,
+          "flaky": 0,
+          "clean": true
+        }
+      },
+      "beliefs": [
+        {
+          "name": "complete",
+          "value": false,
+          "rule": "total > 0 and passed == total",
+          "depends": [
+            "total",
+            "passed"
+          ],
+          "line": 8
+        },
+        {
+          "name": "stable",
+          "value": true,
+          "rule": "flaky == 0",
+          "depends": [
+            "flaky"
+          ],
+          "line": 9
+        }
+      ],
+      "view": {
+        "title": "Patch review",
+        "fields": [
+          {
+            "name": "passed",
+            "label": "Passed",
+            "value": 12
+          },
+          {
+            "name": "total",
+            "label": "Tests",
+            "value": 0
+          },
+          {
+            "name": "stable",
+            "label": "Stable",
+            "value": true
+          },
+          {
+            "name": "clean",
+            "label": "Clean",
+            "value": true
+          }
+        ]
+      },
+      "guard": {
+        "rule": "total > 0",
+        "depends": [
+          "total"
+        ],
+        "value": false
+      },
+      "rules": [
+        {
+          "label": "Every test passed",
+          "rule": "complete",
+          "depends": [
+            "complete"
+          ],
+          "line": 13
+        },
+        {
+          "label": "No flaky tests",
+          "rule": "stable",
+          "depends": [
+            "stable"
+          ],
+          "line": 14
+        },
+        {
+          "label": "Clean build",
+          "rule": "clean",
+          "depends": [
+            "clean"
+          ],
+          "line": 15
+        }
+      ],
+      "proposal": {
+        "by": "rule",
+        "action": "abstain"
+      },
+      "granted": false,
+      "sandbox": {
+        "backend": "wasm",
+        "moduleHash": null,
+        "imports": null
+      },
+      "receipt": {
+        "status": "skipped",
+        "reason": "The program condition is false.",
+        "started": false,
+        "checks": [],
+        "finishedAt": "2026-12-14T04:36:26.532Z"
+      },
+      "attemptHash": "27833abaa5a3c7da78b39d26d380b25e385cd62bc3154dfa8acc4f308c4c8869",
+      "receiptHash": "95544d3ab0b9944f9d63aa64f5e5f3644305aa5bb6d9f6474047ac95d0370b39"
+    },
+    {
+      "id": "model",
+      "key": "d04e1ccc5fd6e84dfe4d379fe8c907eac861f56d29de14df681b28e481f032fa",
+      "parent": null,
+      "createdAt": "2026-12-14T04:36:26.533Z",
+      "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+      "engine": "noesis/0.1",
+      "familiar": "Hekate",
+      "intent": "Assess a patch against its test report",
+      "sourceHash": "1ad5cfbc1841175b3e622472b62741ec615991099c6c602a3f2bf31e23a868f5",
+      "evidenceHash": "b3dcc8eecd57869e31e085682313ee8fe3cf6b26b98537de397f0e1435e9d797",
+      "evidence": {
+        "revision": "r08",
+        "facts": {
+          "total": 12,
+          "passed": 12,
+          "flaky": 0,
+          "clean": true
+        }
+      },
+      "beliefs": [
+        {
+          "name": "complete",
+          "value": true,
+          "rule": "total > 0 and passed == total",
+          "depends": [
+            "total",
+            "passed"
+          ],
+          "line": 8
+        },
+        {
+          "name": "stable",
+          "value": true,
+          "rule": "flaky == 0",
+          "depends": [
+            "flaky"
+          ],
+          "line": 9
+        }
+      ],
+      "view": {
+        "title": "Patch review",
+        "fields": [
+          {
+            "name": "passed",
+            "label": "Passed",
+            "value": 12
+          },
+          {
+            "name": "total",
+            "label": "Tests",
+            "value": 12
+          },
+          {
+            "name": "stable",
+            "label": "Stable",
+            "value": true
+          },
+          {
+            "name": "clean",
+            "label": "Clean",
+            "value": true
+          }
+        ]
+      },
+      "guard": {
+        "rule": "total > 0",
+        "depends": [
+          "total"
+        ],
+        "value": true
+      },
+      "rules": [
+        {
+          "label": "Every test passed",
+          "rule": "complete",
+          "depends": [
+            "complete"
+          ],
+          "line": 13
+        },
+        {
+          "label": "No flaky tests",
+          "rule": "stable",
+          "depends": [
+            "stable"
+          ],
+          "line": 14
+        },
+        {
+          "label": "Clean build",
+          "rule": "clean",
+          "depends": [
+            "clean"
+          ],
+          "line": 15
+        }
+      ],
+      "proposal": {
+        "by": "ollama:test",
+        "action": "abstain"
+      },
+      "granted": false,
+      "sandbox": {
+        "backend": "wasm",
+        "moduleHash": null,
+        "imports": null
+      },
+      "receipt": {
+        "status": "skipped",
+        "reason": "The model abstained.",
+        "started": false,
+        "checks": [],
+        "finishedAt": "2026-12-14T04:36:26.534Z"
+      },
+      "attemptHash": "55a3503232e99e4e9ee417dc1979a2d8343d2fa5f18737d99d3a387dbbb76774",
+      "receiptHash": "4b477d7fbebb990480b1dcf087cf48fae70847e38fb1836e6e3d4664994693dc"
+    },
+    {
+      "id": "unicode",
+      "key": "84c11b135a658b7d5400b8e2f87bd503c30e7be68df3e85b4aaf0f0d02cd405f",
+      "parent": null,
+      "createdAt": "2026-12-14T04:36:26.535Z",
+      "source": "familiar Hekate {\r\n  intent \"Assess a patch against its test report\"\r\n  input total: int\r\n  input passed: int\r\n  input flaky: int\r\n  input clean: bool\r\n\r\n  belief complete = total > 0 and passed == total\r\n  belief stable = flaky == 0\r\n\r\n  propose assess when total > 0\r\n  sandbox wasm\r\n  check \"Every test passed\" = complete\r\n  check \"No flaky tests\" = stable\r\n  check \"Clean build\" = clean\r\n\r\n  view \"Résumé 🧪 結果\" {\r\n    show passed \"Passed\"\r\n    show total \"Tests\"\r\n    show stable \"Stable\"\r\n    show clean \"Clean\"\r\n  }\r\n}\r\n",
+      "engine": "noesis/0.1",
+      "familiar": "Hekate",
+      "intent": "Assess a patch against its test report",
+      "sourceHash": "e64724cc4ed888bb2f6db57597e1e2eb2b7a1a6c0a4619f6582773a394c7e20b",
+      "evidenceHash": "b3dcc8eecd57869e31e085682313ee8fe3cf6b26b98537de397f0e1435e9d797",
+      "evidence": {
+        "revision": "r08",
+        "facts": {
+          "total": 12,
+          "passed": 12,
+          "flaky": 0,
+          "clean": true
+        }
+      },
+      "beliefs": [
+        {
+          "name": "complete",
+          "value": true,
+          "rule": "total > 0 and passed == total",
+          "depends": [
+            "total",
+            "passed"
+          ],
+          "line": 8
+        },
+        {
+          "name": "stable",
+          "value": true,
+          "rule": "flaky == 0",
+          "depends": [
+            "flaky"
+          ],
+          "line": 9
+        }
+      ],
+      "view": {
+        "title": "Résumé 🧪 結果",
+        "fields": [
+          {
+            "name": "passed",
+            "label": "Passed",
+            "value": 12
+          },
+          {
+            "name": "total",
+            "label": "Tests",
+            "value": 12
+          },
+          {
+            "name": "stable",
+            "label": "Stable",
+            "value": true
+          },
+          {
+            "name": "clean",
+            "label": "Clean",
+            "value": true
+          }
+        ]
+      },
+      "guard": {
+        "rule": "total > 0",
+        "depends": [
+          "total"
+        ],
+        "value": true
+      },
+      "rules": [
+        {
+          "label": "Every test passed",
+          "rule": "complete",
+          "depends": [
+            "complete"
+          ],
+          "line": 13
+        },
+        {
+          "label": "No flaky tests",
+          "rule": "stable",
+          "depends": [
+            "stable"
+          ],
+          "line": 14
+        },
+        {
+          "label": "Clean build",
+          "rule": "clean",
+          "depends": [
+            "clean"
+          ],
+          "line": 15
+        }
+      ],
+      "proposal": {
+        "by": "rule",
+        "action": "assess"
+      },
+      "granted": true,
+      "sandbox": {
+        "backend": "wasm",
+        "moduleHash": "c779917614d3fd81247cae3efe4fe074c532a8f962138aec0855b645b20b5141",
+        "imports": 0
+      },
+      "receipt": {
+        "status": "passed",
+        "reason": "All declared checks passed.",
+        "started": true,
+        "checks": [
+          {
+            "label": "Every test passed",
+            "rule": "complete",
+            "depends": [
+              "complete"
+            ],
+            "line": 13,
+            "passed": true
+          },
+          {
+            "label": "No flaky tests",
+            "rule": "stable",
+            "depends": [
+              "stable"
+            ],
+            "line": 14,
+            "passed": true
+          },
+          {
+            "label": "Clean build",
+            "rule": "clean",
+            "depends": [
+              "clean"
+            ],
+            "line": 15,
+            "passed": true
+          }
+        ],
+        "finishedAt": "2026-12-14T04:36:26.536Z"
+      },
+      "attemptHash": "b2ffcad9a48eef75f08d9332438d36df1e550c6e06545799c4b3cb864ae5c420",
+      "receiptHash": "31e983d87165fdee2859deb75c89fb334d44839067d8999ca8d66c0f22a6f2e8"
+    }
+  ],
+  "history": [
+    {
+      "id": "pending",
+      "parent": null,
+      "title": "Patch review",
+      "familiar": "Hekate",
+      "revision": "r08",
+      "status": "unknown",
+      "createdAt": "2026-12-14T04:36:26.537Z"
+    },
+    {
+      "id": "unicode",
+      "parent": null,
+      "title": "Résumé 🧪 結果",
+      "familiar": "Hekate",
+      "revision": "r08",
+      "status": "passed",
+      "createdAt": "2026-12-14T04:36:26.535Z"
+    },
+    {
+      "id": "model",
+      "parent": null,
+      "title": "Patch review",
+      "familiar": "Hekate",
+      "revision": "r08",
+      "status": "skipped",
+      "createdAt": "2026-12-14T04:36:26.533Z"
+    },
+    {
+      "id": "empty",
+      "parent": null,
+      "title": "Patch review",
+      "familiar": "Hekate",
+      "revision": "empty",
+      "status": "skipped",
+      "createdAt": "2026-12-14T04:36:26.532Z"
+    },
+    {
+      "id": "denied",
+      "parent": null,
+      "title": "Patch review",
+      "familiar": "Hekate",
+      "revision": "r08",
+      "status": "denied",
+      "createdAt": "2026-12-14T04:36:26.530Z"
+    },
+    {
+      "id": "changed",
+      "parent": "patch",
+      "title": "Patch review",
+      "familiar": "Hekate",
+      "revision": "r09",
+      "status": "failed",
+      "createdAt": "2026-12-14T04:36:26.529Z"
+    },
+    {
+      "id": "continuity",
+      "parent": null,
+      "title": "Reply continuity",
+      "familiar": "Hekate",
+      "revision": "recovery-1",
+      "status": "failed",
+      "createdAt": "2026-12-14T04:36:26.527Z"
+    },
+    {
+      "id": "research",
+      "parent": null,
+      "title": "Brief review",
+      "familiar": "Sage",
+      "revision": "draft-3",
+      "status": "failed",
+      "createdAt": "2026-12-14T04:36:26.525Z"
+    },
+    {
+      "id": "patch",
+      "parent": null,
+      "title": "Patch review",
+      "familiar": "Hekate",
+      "revision": "r08",
+      "status": "passed",
+      "createdAt": "2026-12-14T04:36:26.521Z"
+    }
+  ]
+}

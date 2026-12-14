@@ -1,0 +1,22 @@
+familiar Sage {
+  intent "Check a research brief before editorial review"
+  input sources: int
+  input primary: int
+  input unattributed: int
+  input reviewed: bool
+  belief corroborated = primary >= 2 and primary <= sources
+  belief attributable = unattributed == 0
+
+  propose assess when sources > 0
+  sandbox wasm
+  check "At least two primary sources" = corroborated
+  check "All claims attributed" = attributable
+  check "Human review recorded" = reviewed
+
+  view "Brief review" {
+    show sources "Sources"
+    show primary "Primary"
+    show unattributed "Unattributed"
+    show reviewed "Reviewed"
+  }
+}

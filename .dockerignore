@@ -1,0 +1,13 @@
+*
+!Cargo.toml
+!Cargo.lock
+!crates/
+!examples/
+!fixtures/
+!package.json
+!package-lock.json
+!apps/
+!packages/
+**/node_modules
+**/dist
+**/*.node

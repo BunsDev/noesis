@@ -1,0 +1,11 @@
+{
+  "revision": "recovery-1",
+  "facts": {
+    "expectedSession": 42,
+    "observedSession": 41,
+    "expectedRun": 130,
+    "observedRun": 130,
+    "hasReply": true,
+    "withdrawn": false
+  }
+}

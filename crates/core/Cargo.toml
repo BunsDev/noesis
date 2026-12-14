@@ -1,0 +1,22 @@
+[package]
+name = "noesis-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+serde.workspace = true
+uuid.workspace = true
+sha2 = "0.10"
+ryu-js = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+unicode-general-category = "1"
+regex = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+wasmi = {version = "0.46",default-features = false,features = ["std"]}
+wasm-encoder = { version = "0.244", default-features = false }
+
+[dev-dependencies]
+proptest = "1"
+tempfile = "3"

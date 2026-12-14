@@ -1,0 +1,72 @@
+# Runtime and operating limits
+
+## What happened in a run?
+
+1. The host parses and type-checks the complete program. It binds inputs by declaration order and computes the derived beliefs and proposal condition.
+2. The default planner proposes `assess` if eligible. An optional CLI adapter can ask a local Ollama endpoint for a structured proposal. A false condition or abstention ends as `skipped`.
+3. The host checks the per-attempt grant. Missing permission yields `denied`. No grant is copied to a fork. A name appearing in the source has no authority.
+4. For an allowed assessment the compiler creates one straight-line WebAssembly function per check. Only integer parameters, constants, comparisons and boolean operations are emitted. There is no memory, import table entry, call instruction, start function or user-supplied binary. Failure to prepare the module yields `blocked`.
+5. The local SQLite ledger reserves the ID and persists the inputs, decision metadata, program and module identity before invoking the checks. On conflict the runtime returns the existing matching attempt or rejects changed request parameters.
+6. The worker computes the boolean check vector. The host compares it to its own expression evaluator. A mismatch, exception, or incomplete receipt produces `unknown`. A dependable vector yields `passed` or `failed`. The ledger links the receipt digest to the attempt digest.
+
+Both evaluators share a parser. Agreement can detect a compiler or execution discrepancy, but a shared parsing mistake could affect both. The worker runs in the Rust host process, including inside Node when using the SDK. WebAssembly constrains the generated instruction set. It supplies no operating-system isolation around the host.
+
+## Recovery
+
+An attempt can be observed while its receipt is pending. Reads conservatively return `unknown` with `started: null` until a receipt exists. Re-read the same ID first. If the process crashed and no receipt committed, the record stays unresolved. An explicit unknown receipt also remains unknown. There is no automated retry or retroactive success. Child forks of unknown attempts are refused. For this pure assessment, an operator can start a separately identified run after reviewing the original. This does not establish the earlier outcome.
+
+Attempt IDs deduplicate local assessment requests. They do not claim exactly-once model inference, upstream data collection or any distributed effect. CLI model requests occur before reservation. Invalid sources, invalid reports and unsuccessful model requests do not create assessment receipts.
+
+## Storage and exposure
+
+The working directory's `.noesis` folder contains the database by default. It stores full source, facts, identifiers, proposal and results as plaintext. Source hashes cover the exact UTF-8 source string. Fact digests cover the validated revision and facts in declaration order. Records use SHA-256 over the runtime's JSON serialization. Preserve key ordering when transporting them. The consistency verifier checks digests and re-evaluates recorded predicates without running inference.
+
+SQLite triggers reject routine updates and deletes through the application schema. A person with write access to the database or application can replace data and recompute hashes. Digests provide consistency checks only. Use a private folder, keep exports private, and use `--db :memory:` for ephemeral work. The application has no account system, encrypted history, signature authority or retention daemon.
+
+The workbench binds only to IPv4 loopback. It checks the host, origin for writes, a per-start local header and request size. It never accepts paths, compiled modules, model endpoints or arbitrary tool requests. Anyone with access to the loopback service can load its page and session header. Keep it on a trusted single-user machine. Never expose this server through a tunnel or shared port.
+
+The optional model adapter sends typed facts, the intent and the guard result to a fixed loopback endpoint. It limits response size and time, declines redirects, and records only model identity and proposed action. The service operator controls its downstream behavior. The default flow requires no network beyond the browser connection to the local workbench.
+
+## Execution boundaries
+
+The Pratt parser builds typed nodes and resolves references to scalar slots. The host evaluates both operands, appends each belief in order, and computes eligibility before applying any suggestion. A model proposal must name the exact source and evidence hashes. The workbench obtains the deterministic preview proposal from Rust. It cannot supply suggestions to the run endpoint.
+
+The compiler uses wasm-encoder to write standard type, function, export and code sections. One shared signature takes up to 64 i32 arguments and returns one i32. Functions check0 through check31 use only local.get, i32.const, i32.eqz, eq, ne, signed ordering, and, or and end. Booleans use 0 and 1. No code is loaded from a report or a model. Emission is total for parser-generated ASTs. wasmi validates and instantiates with no imports, no start and a 100,000 fuel budget per prepared instance. The finite source and expression limits apply before execution. Validation failure blocks dispatch. An execution error or a non-boolean, short or disagreeing vector cannot pass. A separate Rust traversal supplies the expected results. The browser trace distinguishes compilation, validation and execution. A blocked historical record cannot identify which preparation substep failed.
+
+Replay via verify reconstructs the plan, proposal, module bytes and expected checks without calling the model or starting a worker. The unknown outcome returns verified false. A bad digest or a decision inconsistent with replay is an error. A failed check vector can verify successfully. A standalone export checks the recorded parent ID but cannot establish that the parent exists in a separate database. Compare requires identical source hashes and reports changed facts, beliefs and check results, plus revision, planner, action, grant and status pairs. Missing check results compare as null.
+
+## SQLite format and upgrading 0.1.0
+
+Use a copy. Stop writers before copying the database or use a consistent SQLite online backup. Keep the original in a private directory. Never copy a live main file without accounting for its journal or WAL. For example, with sqlite3 installed and a new destination, run the following from the replacement root, substituting the old path and a known ID.
+
+```sh
+mkdir -m 700 migration
+sqlite3 -readonly /path/to/old/ledger.sqlite ".backup migration/copy.sqlite"
+target/release/noesis history --db migration/copy.sqlite --json
+target/release/noesis verify KNOWN_ID --db migration/copy.sqlite
+target/release/noesis studio --db migration/copy.sqlite --port 4175
+```
+
+Each open configures foreign keys, FULL synchronous writes and a three-second busy timeout. An immediate transaction creates or checks the two-table schema, installs missing append-only triggers and stamps user_version 1 on version 0. Unsupported versions fail. Opening a legacy copy does not rewrite rows, change IDs or generate receipts. The migration is structural. Verify records before adoption. To roll back, stop writers and return to the untouched original. Keep the upgraded copy to preserve later decisions.
+
+| STRICT table | Fields |
+| --- | --- |
+| attempts | seq INTEGER PRIMARY KEY, id TEXT UNIQUE, body TEXT, hash TEXT |
+| receipts | id TEXT PRIMARY KEY referencing attempts.id, body TEXT, hash TEXT |
+
+The sequence gives newest-first history. Each table rejects UPDATE and DELETE via triggers. The attempt insert with conflict handling and receipt insert are intentionally separate SQLite autocommit transactions. A second caller can observe the committed reservation while the owner executes. A crash between commits cannot grant a retry. If a save request loses its response, check history by ID before creating another attempt.
+
+The engine string remains noesis/0.1. The request key is the digest of the JSON array of engine, source hash, evidence hash, parent, granted and proposal. The attempt hash covers its exact compact JSON body. The receipt hash covers the JSON array of attempt hash and receipt. Canonical encoding mirrors JSON.stringify on the supported domain, using UTF-8 strings, array-index keys first, insertion order for other properties, and ECMAScript number formatting. Bound integer facts normalize negative zero. Null is explicit. Omitted object keys stay absent. Export object order matters, whitespace outside strings does not. No migration relies on user data for tests.
+
+## Optional local inference
+
+The CLI posts to http://127.0.0.1:11434/api/generate without a proxy, redirect, tool definitions or streaming. Timeout is 30 seconds and the response limit is 64 KiB. Only a completed envelope containing JSON with exactly one action of assess or abstain is accepted. Intent, facts and eligibility leave the CLI even if a grant is absent. Use a trusted local service. A cold or unavailable model can fail before any attempt is created. Historical model proposals remain verifiable without inference.
+
+## Optional container
+
+The multi-stage Dockerfile builds the static workbench and the native CLI. The default process is a non-root demo with an in-memory ledger. No port is published. Use the native installation for browser work. Image tags float, so pin reviewed digests before relying on reproducibility across dates.
+
+```sh
+docker build -t noesis-local:0.2 .
+docker run --rm --network none --read-only --cap-drop ALL noesis-local:0.2 demo
+```
