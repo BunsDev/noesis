@@ -401,3 +401,45 @@ test("Open prompts cannot change a project while it is being saved", async ({ pa
     await close();
   }
 });
+
+test("A save is announced only after its recovery copy is gone", async ({ page }) => {
+  const { origin, close } = await studio(profile);
+  const root = page.locator("dialog.projects");
+  const click = (name: string) =>
+    root.getByRole("button", { name, exact: true }).click({ timeout: 8000 });
+  // Keep the transaction that deletes a recovery copy open until the test lets go.
+  await page.addInitScript(() => {
+    const remove = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.delete = function (key) {
+      const wait = () => {
+        if (!("released" in window)) this.count().onsuccess = wait;
+      };
+      const request = remove.call(this, key);
+      request.addEventListener("success", () => {
+        document.documentElement.dataset.removing = "yes";
+        wait();
+      });
+      return request;
+    };
+  });
+  try {
+    await page.goto(origin);
+    await page.getByRole("button", { name: "Projects" }).click();
+    await click("Open example");
+    await click("Save project");
+    await click("Save file");
+    await expect(page.locator("html")).toHaveAttribute("data-removing", "yes");
+    await expect(root).toHaveAttribute("aria-busy", "true");
+    await expect(root.locator(".pj-message")).not.toContainText("Saved");
+    await page.evaluate(() => Object.assign(window, { released: true }));
+    await expect(root.locator(".pj-message")).toContainText("Saved Decision-lab.noesis.json");
+
+    // Leaving as soon as the save is announced leaves nothing to recover.
+    await page.reload();
+    await page.getByRole("button", { name: "Projects" }).click();
+    await expect(root.getByRole("button", { name: "Decision-lab.noesis.json" })).toBeVisible();
+    await expect(root.getByRole("button", { name: /^Recover/ })).toHaveCount(0);
+  } finally {
+    await close();
+  }
+});

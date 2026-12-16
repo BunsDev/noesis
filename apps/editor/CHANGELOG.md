@@ -15,6 +15,10 @@ Changes to the Noesis Editor. From 0.3.0 the editor shares the version of the No
 
 - The project name and description are locked while a case is open, because a capture is tied to the exact project it was found in.
 
+### Fixed
+
+- A save is announced only after its recovery copy is cleared. Closing the window right after a save could leave a copy of the saved project under unsaved drafts.
+
 ## 0.3.0
 
 ### Added
