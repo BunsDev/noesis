@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Noesis Editor",
-  "version": "0.0.1",
-  "identifier": "dev.opencoven.noesis.editor",
+  "productName": "Noesis Projects",
+  "version": "0.3.0",
+  "identifier": "dev.opencoven.noesis.projects",
   "build": {
     "frontendDist": "../ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Noesis Editor",
+        "title": "Noesis Projects",
         "width": 1280,
         "height": 800,
         "minWidth": 980,

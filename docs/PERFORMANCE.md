@@ -69,3 +69,7 @@ These are the initial baseline and the qualification run at `484e57f`. For the s
 Patch warm evaluation had a CPU interquartile range of 0.066–0.070 µs and preview 2.82–2.95 µs. The patch file ledger's elapsed interquartile ranges overlapped (787–1,117 µs before and 834–1,014 µs after). Its median CPU rose 12%. Research and continuity file elapsed medians rose from 814 to 915 µs and 715 to 905 µs, respectively. The large program fell from 1,421 to 1,192 µs. File timings were variable across runs. Preserving both synchronous commits and verified readback takes precedence over chasing small differences in disk timing.
 
 The separate `npm run benchmark` compares the archived 0.1 SDK with this candidate. Median elapsed milliseconds from 21 alternating batches were 0.0179 → 0.0260 for SDK compilation, 0.0703 → 0.0469 for new in-memory runs, 0.0394 → 0.0277 for verification, 0.6843 → 0.5596 for history and 42.3711 → 4.7174 for CLI startup with a check. SDK compilation still carries the full typed tree across the addon boundary.
+
+## Project workloads
+
+The [0.3 follow-up](PROJECT_PERFORMANCE.md) separates file loading, incremental evaluation, whole-suite costs, solver work and browser interaction. It also repeats the durable comparison in alternating pairs with the same SQLite settings. Read the timing conditions before comparing across machines or runs.

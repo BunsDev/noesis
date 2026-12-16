@@ -1,16 +1,17 @@
 # Noesis Editor
 
-A desktop editor for Noesis programs, evidence reports and decision records. Version 0.0.1.
+A desktop editor for Noesis programs, evidence reports and decision records. Version 0.3.0.
 
 ![The Noesis Editor window: files in the sidebar, a program in the editor, the decision preview below it and the decision path on the right](../../docs/images/editor/window.png)
 
 You write a rule, supply a report, grant or withhold one assessment, and read the record that was kept. Every result on screen comes from the Noesis Rust core. The window only edits text and shows what the core returned.
 
-This is an early version. It covers the full first-decision journey and is meant for trying the language on your own machine. It is not packaged for distribution.
+Use **Projects** to build a repeatable test suite and check policies without recording decisions. The standalone editor remains available for grants, evidence forks and ledger work.
 
 ## Contents
 
 - [Open it](#open-it)
+- [Keep a regression](#keep-a-regression)
 - [A first decision](#a-first-decision)
 - [What it does](#what-it-does)
 - [The window](#the-window)
@@ -21,7 +22,7 @@ This is an early version. It covers the full first-decision journey and is meant
 - [Project layout](#project-layout)
 - [Checks](#checks)
 - [Troubleshooting](#troubleshooting)
-- [Not in 0.0.1](#not-in-001)
+- [Limitations](#limitations)
 - [Credits](#credits)
 
 Design decisions, the host operation contract and the test strategy are in the [editor notes](../../docs/EDITOR.md). Changes are in the [changelog](CHANGELOG.md).
@@ -50,8 +51,28 @@ The first build compiles the desktop toolchain and takes a few minutes. Later st
 When the window opens, the terminal prints one line confirming the interface reached the host and naming the ledger in use:
 
 ```text
-Noesis Editor  interface connected  ledger /Users/you/Library/Application Support/dev.opencoven.noesis.editor/ledger.sqlite
+Noesis Editor  interface connected  ledger /Users/you/Library/Application Support/dev.opencoven.noesis.projects/ledger.sqlite
 ```
+
+## Keep a regression
+
+Open **Projects** in the sidebar or quick actions. **Create project** starts with the current standalone draft source, including your edits. **Open example** loads a copy of [Decision lab](../../examples/decision-lab.noesis.json) with two programs, pinned baselines and named cases. **Back to drafts** returns to the standalone editor. Projects never read permission from a record or add decisions to history.
+
+1. Start from the standalone patch example, create a project, select **Pin baseline** and **Add invariant**. Name it “Possible counts” and enter `passed <= total`. An invariant checks all passing reports. An assumption here would exclude the mistake from the search.
+2. In the project source change `passed == total` to `passed >= total`. Automatic review finds wider acceptance and an invariant violation when Z3 is available. Expand **Inspect decision paths** to compare the guard, beliefs and checks.
+3. Choose **Save as regression** on the violation, name the case, explicitly select **Expect failed** and choose **Save case**. The test reports a regression because the candidate passes impossible counts. Correct the comparison and watch both the case and the invariant pass.
+4. Choose **Save project**, name the file and choose **Save file**. Return to **Library** and click the saved file. Repeat the edit. The suite detects the regression automatically. **Export report** saves a JSON review bound to the project. For intentional changes, **Accept intentional change** acknowledges a reviewed comparison. It does not alter test expectations.
+5. Try **Reply continuity** in Decision lab. Change `hasReply and not withdrawn` to `hasReply or not withdrawn`. Inspect the violation for a withdrawn reply. The persisted case fails even if Z3 is unavailable.
+
+Use **Run program**, **Run suite** or **Run case** for targeted checks. The explorer finds a case by name. Edit its evidence and choose explicit outcomes, eligibility or Boolean maps of beliefs and checks. If renamed checks break several cases, correct them one at a time in the explorer. Save case validates each repair against the current program. Save project validates the whole file. **Discover** can generate new examples and search for the smallest edit to a selected case that lets it pass. A valid alternative may have no proof of minimality. See the [project schema](../../docs/PROJECT_FORMAT.md) and [solver semantics](../../docs/COUNTERFACTUALS.md).
+
+### Save, share and recover
+
+The desktop library lists ordinary `.noesis.json` files in `~/Noesis Projects`, or the folder named by `NOESIS_PROJECTS`. Use **Save project** or Command/Ctrl+S. External edits, deleted files and name collisions stop an overwrite. Use **Save as** to preserve local work under another name or **Reload** to reopen the file. Previous unsaved edits stay available in **Library**. **Import JSON** copies a file into a new draft. **Export JSON** and **Export report** write to Downloads or `NOESIS_EXPORTS`. A standalone analysis witness can also start a project via **Save as regression**.
+
+The browser library lives in IndexedDB for one origin, including the port. Use **Export JSON** before changing origins or clearing site data. Each interface keeps a separate local recovery copy of unsaved project edits, including incomplete case forms. Choose **Recover** in the library to fork a new draft. Separate tabs can recover the same copy independently. Saving clears only that tab’s recovery copy. The original remains available until explicitly discarded. Recovery writes are asynchronous, so the most recent keystrokes may be lost on a sudden exit. Keep important versions in files. Drafts, project files and exports contain plaintext. Standalone workspaces, local grants and historical records are never migrated into projects automatically.
+
+To build the optimized local macOS application, run `sh scripts/build-editor-macos.sh` from the repository root and launch the printed app path.
 
 ## A first decision
 
@@ -273,8 +294,10 @@ stateDiagram-v2
 
 | What | Where | Notes |
 | --- | --- | --- |
-| Decisions | A SQLite ledger. By default `ledger.sqlite` in the application data directory, for example `~/Library/Application Support/dev.opencoven.noesis.editor/` on macOS. | Plaintext and append-only. Same format as the CLI and the workbench. |
-| Files you edit | The window's local storage | Not written to disk until you export them. Up to 40 files. `fork.noe` and `fork.json` belong to the current fork and are rewritten by each new one. |
+| Decisions | A SQLite ledger. By default `ledger.sqlite` in the application data directory, for example `~/Library/Application Support/dev.opencoven.noesis.projects/` on macOS. | Plaintext and append-only. Same format as the CLI and the workbench. |
+| Project files | `~/Noesis Projects` or `NOESIS_PROJECTS` | JSON files, up to 32 MiB each. The library shows files ending in `.noesis.json`. |
+| Unsaved project drafts | IndexedDB | Separate recovery copies within the window data store. |
+| Standalone files you edit | The window's local storage | Not written to disk until you export them. Up to 40 files. `fork.noe` and `fork.json` belong to the current fork and are rewritten by each new one. |
 | Exports | Your downloads folder | An existing file is never replaced. A second export gets `-1`, `-2` and so on. |
 | Settings | The window's local storage | Type size, sidebar width, sidebar open or collapsed |
 
@@ -288,12 +311,12 @@ NOESIS_DB="$PWD/.noesis/ledger.sqlite" npm run editor
 
 ## Security boundary
 
-- **One command.** The interface can call `noesis(op, input)` and nothing else. The operations are `about`, `examples`, `check`, `preview`, `analyze`, `run`, `history`, `open`, `compare`, `verify` and `export`. An unknown operation is refused.
+- **One command.** The interface can call `noesis(op, input)` and nothing else. The operations are `about`, `examples`, `check`, `preview`, `analyze`, project and discovery operations from the [host contract](../../docs/EDITOR.md#the-host-operation-contract), `run`, `history`, `open`, `compare`, `verify` and `export`. An unknown operation is refused.
 - **One permission.** No Tauri plugin is installed. The `main-ui` capability grants `core:window:allow-start-dragging`, so the title bar the interface draws can move the window. The window has no shell, process, network or general filesystem access.
-- **One place to write files.** `export` writes one text file of at most 8 MiB into the downloads folder. The name must be a plain file name ending in `.json`, `.noe`, `.md` or `.txt`, so it cannot name another folder.
+- **Scoped folders.** The host saves projects in the project library and writes exports to the downloads folder. JSON exports can be up to 128 MiB and other exports up to 8 MiB. The name must be a plain file name ending in `.json`, `.noe`, `.md` or `.txt`, so it cannot name another folder.
 - **Bundle content only.** The content security policy allows scripts, styles, fonts and images from the application bundle only, with no inline scripts or styles. It forbids frames and form posts, and limits connections to Tauri's IPC.
 - **Untrusted input.** Program text, reports and record files are parsed by the core. Everything the interface renders from them is escaped.
-- **Sandboxed checks.** Checks run as WebAssembly with no imports and a fuel limit, as they do under the CLI.
+- **Sandboxed assessments.** Granted checks run as WebAssembly with no imports and a fuel limit, as they do under the CLI.
 
 This is not an operating-system sandbox, and the editor is a single-user local tool. The ledger and the workspace are not encrypted.
 
@@ -302,6 +325,8 @@ This is not an operating-system sandbox, and the editor is a single-user local t
 | Path | Purpose |
 | --- | --- |
 | `ui/index.html` | The shell markup and the icon sprite |
+| `ui/projects.js`, `ui/project-files.js`, `ui/projects.css` | Shared project workspace and portable persistence |
+| `src-tauri/src/files.rs` | Native project listing, reading and saving |
 | `ui/analysis.js`, `ui/analysis.css` | Program analysis dialog shared with the browser workbench |
 | `ui/app.js` | State, rendering and event handling. No dependencies. |
 | `ui/styles.css` | The Coven shell and the pane styles |
@@ -362,15 +387,15 @@ EDITOR_SHOTS=/tmp/editor-shots npm run editor:check
 | An exported file is missing | Exports go to the downloads folder. The notice after exporting shows the full path. |
 | The window cannot be dragged | Drag the empty part of the title bar, to the right of the workspace name. |
 
-## Not in 0.0.1
+## Limitations
 
-- Opening and saving files in place on disk
+- In-place edits outside the project directory. Import a copy or export JSON to move projects.
 - Model proposals
 - A light presentation
 - Hiding the macOS window controls while the sidebar is collapsed, as Psyche Build does: here they stay, and the header starts past them
 - The overlay title bar on Linux, which keeps its system title bar
 - Windows support, which the core does not have
-- Packaging, signing and notarization: `cargo tauri build` is untested
+- Distribution signing, notarization and automatic updates. The optimized local macOS build is ad hoc signed.
 
 ## Credits
 

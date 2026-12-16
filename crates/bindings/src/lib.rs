@@ -15,6 +15,7 @@ fn decode(text: &str) -> Result<Value> {
 }
 fn pure(op: &str, p: &Value) -> Result<Value> {
     match op {
+        op if noesis_core::authoring::supports(op) => noesis_core::authoring::dispatch(op, p),
         "analyze" => noesis_core::analysis::analyze(p),
         "plan" => Ok(json!(runtime::plan(runtime::source(p)?, &p["evidence"])?)),
         "bind" => {

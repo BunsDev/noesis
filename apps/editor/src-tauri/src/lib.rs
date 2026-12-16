@@ -4,6 +4,7 @@
 //! command below. Every operation it accepts lives in [`engine`].
 
 pub mod engine;
+mod files;
 
 use engine::Engine;
 use serde_json::{Value, json};
@@ -17,7 +18,7 @@ async fn noesis(
 ) -> Result<Value, Value> {
     // Analysis can occupy a solver for several seconds. Leave the async
     // executor and the ledger free for previews and independent requests.
-    if op == "analyze" {
+    if op == "analyze" || noesis_core::authoring::supports(&op) || op.starts_with("project") {
         let engine = engine.inner().clone();
         return tauri::async_runtime::spawn_blocking(move || engine.dispatch(&op, &input))
             .await
@@ -55,7 +56,15 @@ pub fn run() {
                 .path()
                 .download_dir()
                 .or_else(|_| app.path().home_dir().map(|home| home.join("Downloads")))?;
-            app.manage(std::sync::Arc::new(Engine::open(&ledger, exports)?));
+            let exports = std::env::var_os("NOESIS_EXPORTS")
+                .map(std::path::PathBuf::from)
+                .unwrap_or(exports);
+            let projects = std::env::var_os("NOESIS_PROJECTS")
+                .map(std::path::PathBuf::from)
+                .unwrap_or(app.path().home_dir()?.join("Noesis Projects"));
+            app.manage(std::sync::Arc::new(Engine::open_with_projects(
+                &ledger, exports, projects,
+            )?));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![noesis])

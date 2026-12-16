@@ -9,6 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./analysis.css">
+  <link rel="stylesheet" href="./projects.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -80,6 +81,7 @@
         <button id="new-file" class="sidebar-primary" type="button" title="Create a new file"><svg class="icon"><use href="#i-plus"/></svg>New file</button>
       </div>
       <div class="sidebar-list">
+        <button id="projects-button" class="sidebar-quiet-row" type="button"><svg class="icon"><use href="#i-folder"/></svg>Projects</button>
         <button class="sidebar-group-head" id="toggle-files" type="button" aria-expanded="true" aria-controls="file-tree">
           <svg class="icon sidebar-disclosure" aria-hidden="true"><use href="#i-chevron"/></svg>
           <span class="sidebar-group-name" id="project-slug">decisions</span>
@@ -186,7 +188,7 @@
         <span class="status-save" id="save-status">Saved locally</span>
         <button class="status-more-btn" id="command-button" type="button" aria-label="Open quick actions">Actions <kbd>⌘K</kbd></button>
         <button class="status-more-btn" id="shortcuts-button" type="button">Shortcuts</button>
-        <button class="status-more-btn" id="about-button" type="button">About <span id="version-label">v0.0.1</span></button>
+        <button class="status-more-btn" id="about-button" type="button">About <span id="version-label">v0.3.0</span></button>
       </div>
     </div>
   </div>

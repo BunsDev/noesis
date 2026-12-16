@@ -8,13 +8,13 @@ Engineering notes for the Noesis Editor in `apps/editor`: what it is for, how it
 
 The editor is the third way to reach the Noesis core, after the CLI and the browser workbench. It exists to try the language and its use cases in a native window: write a program, supply a report, decide one grant, and read the record.
 
-Version 0.0.1 is deliberately small. It adds no behaviour to the core. Every decision, diagnostic, digest and comparison on screen is produced by `noesis-core`, the same crate the CLI and the workbench use, so a record made in the editor verifies under `noesis verify-file` and the other way round.
+Version 0.3.0 adds persistent project authoring and hypothetical regression testing. Every decision, diagnostic, digest and comparison on screen is produced by `noesis-core`, the same crate the CLI and the workbench use, so a record made in the editor verifies under `noesis verify-file` and the other way round.
 
-| In scope for 0.0.1 | Out of scope for 0.0.1 |
+| In scope for 0.3.0 | Out of scope for 0.3.0 |
 | --- | --- |
 | Check, preview, grant, denial, fork, compare, history, verify, export | Model proposals |
-| The three shipped examples as a starting workspace | Opening and saving files in place on disk |
-| One dark presentation, macOS first | Packaging, signing, notarization, auto-update |
+| Scoped project files and standalone examples | In-place saves to arbitrary filesystem paths |
+| One dark presentation, macOS first | Distribution signing, notarization, auto-update |
 | A boundary with one command and one permission | Windows |
 
 ## Where it came from
@@ -44,7 +44,7 @@ Inside the editor there are three layers:
 
 | Layer | Files | Responsibility |
 | --- | --- | --- |
-| Interface | `ui/index.html`, `ui/app.js`, `ui/styles.css`, `ui/analysis.js`, `ui/analysis.css` | Edit text, hold the workspace, ask the host, render the answer. Decides nothing except the grant. |
+| Interface | `ui/index.html`, `ui/app.js`, `ui/styles.css`, `ui/analysis.js`, `ui/analysis.css`, `ui/projects.js`, `ui/project-files.js`, `ui/projects.css` | Edit text, hold the workspace, ask the host, render the answer. Decides nothing except the grant. |
 | Shell | `src-tauri/src/lib.rs`, `tauri*.conf.json`, `capabilities/main-ui.json` | Open the window and the ledger, register one command, pass calls to the engine. |
 | Engine | `src-tauri/src/engine.rs` | Map each operation to `noesis-core`, shape the result, guard exports. No Tauri types. |
 
@@ -86,17 +86,23 @@ The capability grants `core:window:allow-start-dragging` and nothing else. No fi
 
 - The name must have a non-empty stem of ASCII letters, digits, `.`, `_` and `-`, not start with a dot, be at most 80 characters, and end in `.json`, `.noe`, `.md` or `.txt`. A path separator is not in the allowed set, so the name cannot leave the folder.
 - The file is opened with `create_new`, so an existing file is never replaced. A taken name gets a `-1` to `-99` suffix.
-- Contents must be text of at most 8 MiB, which is more than the window's local storage can hold, so a whole workspace always fits.
+- Text exports are limited to 8 MiB and JSON exports to 128 MiB.
 - A file that cannot be written whole is removed, not left cut short.
 
 **Why not a save dialog:** it needs the dialog and filesystem plugins and a scope for wherever the user points. A fixed folder needs neither.
 
-### The workspace lives in local storage
+### The standalone workspace lives in local storage
 
 Files are kept under the key `noesis.editor.workspace.v1`, at most 40 files, with settings alongside.
 
 - **Why:** it came with the skeleton, it needs no permission, and it is enough for trying the language.
 - **Cost:** files are not on disk until exported, and they belong to this application's WebView data. This is the first thing to replace when the editor grows up.
+
+### Decision projects
+
+The [project workflow](../apps/editor/README.md#keep-a-regression) uses the same static `ui/projects.js`, `ui/project-files.js` and `ui/projects.css` in both apps. The desktop host owns the scoped file library. The browser implements revision-checked saves in an IndexedDB transaction and uses downloads and file imports for portable copies. Each interface stores unsaved projects in a separate IndexedDB store. Recovery opens a new draft with its own storage identifier, preserving the original copy until explicit discard. A successful explicit save clears only that new draft. The macOS app identifier is `dev.opencoven.noesis.projects` and the default ledger lives under `~/Library/Application Support/dev.opencoven.noesis.projects/`. The standalone workspace and decision ledger stay separate.
+
+A source, policy, baseline or suite change clears displayed results and advances a revision before scheduling tests and full review. An open case form shows an untested state. Separate queues for tests, review and discovery suppress superseded work. Browser requests use abort signals. A native task already dispatched can finish, but only its current revision may update the screen. Results are paged in groups of 20, placing failed or changed cases first. Reports and captured origins come from the Rust engine.
 
 ### The editor's ledger is its own
 
@@ -161,6 +167,12 @@ Every call is `noesis(op, input)`. A success is JSON. A failure is a diagnostic:
 
 | Operation | Input | Result |
 | --- | --- | --- |
+| `projectFiles` | `{}` | `{directory, files}` |
+| `projectOpen` | `{file}` | `{file, revision, project}` |
+| `projectSave` | `{file, project, revision?}` | `{file, revision}` with create-only semantics if the revision is omitted |
+| `projectExample` | none | Independent copy of Decision lab |
+| `projectValidate`, `projectTest`, `projectReview`, `projectCapture`, `projectAccept` | [Project requests](PROJECT_FORMAT.md) | The corresponding core result |
+| `generate`, `explain` | [Discovery requests](COUNTERFACTUALS.md) | Generated reports or counterfactual result |
 | `about` | none | `{ version, engine, ledger, exports }` |
 | `examples` | none | `{ files: { name: text } }` for the seven shipped files |
 | `check` | `{ source }` | `{ familiar, intent, title, inputs, beliefs, checks, imports, moduleBytes, moduleHash, template }` |
@@ -245,6 +257,8 @@ Where a count matters, the check asks the engine directly for the ledger's rows 
 
 Neither automated layer opens the native window. Before a release, check by hand: the window controls line up with the toggle, the title bar drags the window, and text renders in the bundled fonts.
 
+The project journey also exercises a real temporary file directory, a captured violation, regression repair and reintroduction, report export, conflicting writes and recovery after reload.
+
 ## Review before the first merge
 
 The first version was reviewed for correctness and security before it was merged. Twelve findings were confirmed against the source and fixed. Each has a regression check where one could be written.
@@ -257,7 +271,7 @@ The first version was reviewed for correctness and security before it was merged
 | A status from an altered ledger reached the page as markup | The status is escaped like every other host value | Interface check 24 |
 | The content security policy allowed inline styles and `data:` images and fonts that nothing used | `style-src`, `img-src` and `font-src` are now `'self'` only | The interface check serves the page under the policy |
 | **Open in editor**, **Restore the examples** and a new fork replaced files without asking | Free names, a confirmation that names the files, and reserved fork file names | Interface check 25 |
-| A large workspace could not be exported, and export was the only way to get text out | The export limit is 8 MiB, and **Export the open file** exports one file | Interface check 26, engine test |
+| A large workspace could not be exported, and export was the only way to get text out | The export limit is 8 MiB for text or 128 MiB for JSON, and **Export the open file** exports one file | Interface check 26, engine test |
 | `export` wrote an empty file for missing contents, and could leave a partial file | Contents must be text, and a partial file is removed | Engine test |
 | Importing `fork.noe` during a fork changed the displayed program but not the one sent | The fork's file names are reserved | Interface check 25 |
 | A late reply could be shown against a different record, and fork controls stayed live during a run | Replies are matched to the record they were asked for, and fork controls wait for the run | By reading |
@@ -270,14 +284,14 @@ The first version was reviewed for correctness and security before it was merged
 
 | Limit | Effect | Direction |
 | --- | --- | --- |
-| Workspace in local storage | Files are not on disk until exported, and are tied to this application's data | Open and save real files through a scoped filesystem permission |
+| Standalone workspace in local storage | Standalone files are tied to this application’s data | Export a copy or create a project from a draft |
 | One window, one workspace | No side-by-side drafts | Multiple workspaces, each a folder |
 | Rule planner only | No model proposals | Pass the CLI's optional proposal path through the engine, off by default |
 | Regular-expression colouring | Colours can disagree with the parser on malformed text | Tokens from the core |
 | Window controls shown while collapsed | A small difference from Psyche Build | The AppKit call it uses |
 | Full screen | The space reserved for the window controls stays empty | Detect full screen in the host |
 | History shows 50 rows | Older decisions are reachable only by ID from the CLI | Paging |
-| Unsigned, unpackaged | Runs from source only | `cargo tauri build`, signing, notarization |
+| Ad hoc signing | Local application only | Distribution signing and notarization |
 | macOS first | Linux builds are untested and keep the system title bar. Windows is unsupported by the core. | Test Linux, then decide on Windows with the core |
 
 ## Working on it
