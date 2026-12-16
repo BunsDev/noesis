@@ -1,3 +1,4 @@
+import { historyView } from "./projects.history.js";
 import { projectFiles } from "./project-files.js";
 import { showTrace } from "./analysis.js";
 
@@ -70,6 +71,19 @@ const directions = {
   equivalent: "Equivalent acceptance",
 };
 
+const drawHistory = historyView({
+  el,
+  btn,
+  line,
+  stack,
+  title,
+  note,
+  strong,
+  reveal,
+  statusClass,
+  showTrace,
+});
+
 export function createProjects(call, download) {
   const files = projectFiles(call, download);
   const root = el("dialog", "projects");
@@ -102,6 +116,10 @@ export function createProjects(call, download) {
     timer,
     later,
     backupTimer,
+    historyTimer,
+    comparison,
+    historyError,
+    historySeq = 0,
     pending = false,
     backupFailed = false;
   let reviewError = "",
@@ -206,6 +224,9 @@ export function createProjects(call, download) {
   function invalidate() {
     for (const controller of jobs.values()) controller.abort();
     revision++;
+    historySeq++;
+    clearTimeout(historyTimer);
+    comparison = historyError = undefined;
     operation++;
     clearTimeout(timer);
     clearTimeout(later);
@@ -265,6 +286,17 @@ export function createProjects(call, download) {
         ),
         note(
           "Try Decision lab. Change passed == total to passed >= total and inspect the first regression.",
+        ),
+        title("Review earlier protections"),
+        note("Both programs pass today. Find the deleted test and the weakened reply policy."),
+        btn(
+          "Compare examples",
+          () =>
+            guarded(async () => {
+              const { previous, project } = await call("historyExample", {});
+              start(project, { previous });
+            }),
+          "pj-primary",
         ),
       );
       body.replaceChildren(note("Opening project library…"));
@@ -335,7 +367,7 @@ export function createProjects(call, download) {
     // only its own backup, leaving the original until explicitly discarded.
     state = { index: 0, dirty: true, ...prior, project, id: id(project.name) };
     program = project.programs[state.index];
-    page = "Review";
+    page = state.previous ? "History" : "Review";
     selected = 0;
     body.className = "pj-body";
     body.replaceChildren(explorer, center, panel);
@@ -436,8 +468,7 @@ export function createProjects(call, download) {
   }
   function renderExplorer() {
     const project = state.project;
-    explorer.replaceChildren(
-      title("Project"),
+    const details = [
       input("Project name", project.name, (v) => {
         project.name = v;
         changed();
@@ -446,6 +477,13 @@ export function createProjects(call, download) {
         project.description = v;
         changed();
       }),
+    ];
+    // A historical capture is bound to the whole snapshot, so renaming the
+    // project while its case form is open would make that case unsavable.
+    for (const field of details) field.disabled = Boolean(state.edit);
+    explorer.replaceChildren(
+      title("Project"),
+      ...details,
       title("Programs"),
     );
     project.programs.forEach((p, i) => {
@@ -460,11 +498,12 @@ export function createProjects(call, download) {
           state.index = i;
           program = p;
           selected = 0;
-          page = "Review";
+          if (page !== "History" && !state.previous) page = "Review";
           sample = explanation = undefined;
           operation++;
           busyText = "";
           render();
+          panel.scrollTop = 0;
         },
         "pj-entry pj-program",
       );
@@ -621,10 +660,14 @@ export function createProjects(call, download) {
     testError = reviewError = busyText = "";
     renderPanel();
     timer = setTimeout(() => runTests(), 250);
-    later = setTimeout(review, 850);
+    later = setTimeout(() => {
+      if (!state.previous || page === "Review") review();
+    }, 850);
+    if (state.previous) historyTimer = setTimeout(() => compare(), 950);
   }
   let testSeq = 0,
-    reviewSeq = 0;
+    reviewSeq = 0,
+    reviewing;
   async function runTests(name, filter) {
     clearTimeout(timer);
     const request = ++testSeq,
@@ -632,7 +675,7 @@ export function createProjects(call, download) {
     if (name !== undefined) page = "Tests";
     tests = undefined;
     testError = "";
-    renderPanel();
+    if (page !== "History" || name !== undefined) renderPanel();
     try {
       const data = await schedule("tests", "projectTest", {
         project: state.project,
@@ -643,22 +686,158 @@ export function createProjects(call, download) {
     } catch (e) {
       if (request === testSeq && epoch === revision) testError = message(e);
     }
-    if (request === testSeq && epoch === revision) renderPanel();
+    if (request === testSeq && epoch === revision && page !== "History") renderPanel();
   }
   async function review() {
     clearTimeout(later);
     const request = ++reviewSeq,
       epoch = revision;
+    reviewing = epoch;
     report = undefined;
     reviewError = "";
-    renderPanel();
+    if (page !== "History") renderPanel();
     try {
       const data = await schedule("review", "projectReview", { project: state.project });
       if (request === reviewSeq && epoch === revision) report = data;
     } catch (e) {
       if (request === reviewSeq && epoch === revision) reviewError = message(e);
     }
-    if (request === reviewSeq && epoch === revision) renderPanel();
+    if (request === reviewSeq && epoch === revision) {
+      reviewing = undefined;
+      if (page !== "History") renderPanel();
+    }
+  }
+  async function compare(acknowledgement) {
+    clearTimeout(historyTimer);
+    const token = ++historySeq;
+    comparison = historyError = undefined;
+    renderPanel();
+    try {
+      const data = await schedule("history", "historicalReview", {
+        previous: state.previous,
+        project: state.project,
+        acknowledgement,
+      });
+      if (token === historySeq) comparison = data;
+    } catch (e) {
+      if (token === historySeq) historyError = message(e);
+    }
+    if (token === historySeq) renderPanel();
+  }
+  function pickEarlier(load) {
+    return guarded(async () => {
+      const previous = await load();
+      await call("projectValidate", { project: previous });
+      state.previous = previous;
+      if (state.dirty) backup();
+      notify("");
+      compare();
+    });
+  }
+  function showHistory() {
+    const previous = state.previous;
+    if (!previous) {
+      panel.append(
+        title("Compare project revisions"),
+        note(
+          "Choose a trusted earlier project. Replay its cases and properties against your current draft, even if its tests pass.",
+        ),
+      );
+      const picker = el("input");
+      picker.type = "file";
+      picker.hidden = true;
+      picker.accept = ".json";
+      picker.setAttribute("aria-label", "Earlier project");
+      picker.onchange = () => {
+        const file = picker.files[0];
+        if (file)
+          pickEarlier(async () => {
+            if (file.size > 33554432) throw Error("Choose a project up to 32 MiB.");
+            return parse(await file.text(), "the earlier project");
+          });
+      };
+      const savedList = stack();
+      const loadSaved = () =>
+        guarded(async () => {
+          const names = (await files.list()).files;
+          savedList.replaceChildren(
+            note(names.length ? "Choose an earlier file" : "No saved projects yet."),
+          );
+          for (const file of names)
+            savedList.append(
+              btn(file, () => pickEarlier(async () => (await files.open(file)).project), "pj-entry"),
+            );
+        });
+      panel.append(
+        btn("Import earlier", () => picker.click(), "pj-primary"),
+        picker,
+        btn("From library", loadSaved),
+        btn("Use Decision lab", () => pickEarlier(() => call("projectExample"))),
+        savedList,
+      );
+      return;
+    }
+    panel.append(
+      line(
+        strong("Earlier · " + previous.name),
+        btn("Change snapshot", () => {
+          delete state.previous;
+          if (state.dirty) backup();
+          refresh();
+        }),
+      ),
+    );
+    if (!comparison) {
+      panel.append(note(historyError || "Comparing earlier protections…"));
+      if (historyError) panel.append(btn("Retry comparison", () => compare()));
+      return;
+    }
+    const earlier = previous.programs.find((p) => p.name === program.name);
+    const pair = comparison;
+    drawHistory(panel, pair, state, {
+      review: () => switchTab("Review"),
+      capture: (t) => beginCase({ evidence: t.evidence }, "historical"),
+      select: (name) => {
+        state.index = state.project.programs.findIndex((p) => p.name === name);
+        program = state.project.programs[state.index];
+        selected = 0;
+        sample = explanation = undefined;
+        busyText = "";
+        operation++;
+        render();
+        panel.scrollTop = 0;
+      },
+      export: () =>
+        guarded(async () =>
+          notify(await files.export(stem(state.project.name) + ".history.json", pair)),
+        ),
+      acknowledge: () =>
+        confirmAction("Acknowledge all reviewed changes for these exact snapshots?", () => {
+          if (pair === comparison && !state.edit) compare(pair.comparisonHash);
+        }),
+      restore: () =>
+        confirmAction(
+          "Replace this program, its policy, baseline and earlier cases from the snapshot? New cases stay in the draft.",
+          () => {
+            if (pair !== comparison || state.edit) return;
+            const names = new Set(earlier.cases.map((c) => c.name));
+            const restored = structuredClone(earlier);
+            restored.cases.push(...program.cases.filter((c) => !names.has(c.name)));
+            state.project.programs[state.index] = restored;
+            selected = 0;
+            replaceProject(state.project);
+            panel.scrollTop = 0;
+            notify("Restored " + restored.name + " in this draft. Review before saving.");
+          },
+        ),
+    });
+  }
+  function switchTab(tab) {
+    page = tab;
+    if (page === "Review" && !report && !reviewError && reviewing !== revision) review();
+    else renderPanel();
+    panel.scrollTop = 0;
+    panel.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
   }
   function renderPanel() {
     if (!active()) return;
@@ -676,17 +855,23 @@ export function createProjects(call, download) {
     const stateText = report?.status ?? (reviewError ? "invalid" : "checking…");
     badge.className = "pj-status " + statusClass(stateText);
     badge.textContent = "Project · " + stateText;
+    if (state.previous) {
+      const historyStatus = comparison?.status ?? (historyError ? "invalid" : "checking…");
+      badge.className = "pj-status " + statusClass(historyStatus);
+      badge.textContent = "History · " + historyStatus;
+    }
     const controls = line();
-    for (const tab of ["Review", "Tests", "Discover"]) {
-      const b = btn(tab, () => {
-        page = tab;
-        renderPanel();
-        panel.scrollTop = 0;
-      });
+    controls.classList.add("pj-history-tabs");
+    for (const tab of ["Review", "Tests", "Discover", "History"]) {
+      const b = btn(tab, () => switchTab(tab));
       b.setAttribute("aria-pressed", String(tab === page));
       controls.append(b);
     }
     panel.replaceChildren(controls);
+    if (page === "History") {
+      showHistory();
+      return;
+    }
     if (page === "Discover") {
       discover();
       return;
@@ -874,6 +1059,7 @@ export function createProjects(call, download) {
     state.edit = {
       index,
       kind,
+      comparisonHash: kind === "historical" ? comparison.comparisonHash : undefined,
       clean: !state.dirty,
       property: kind === "violation" ? t.name : undefined,
       name: t.expect ? t.name : "",
@@ -885,6 +1071,7 @@ export function createProjects(call, download) {
     };
     notify("");
     changed(false);
+    renderExplorer();
     renderPanel();
     editCase();
     center.querySelector("input").focus();
@@ -894,12 +1081,31 @@ export function createProjects(call, download) {
     const old = program.cases[draft.index];
     const update = (key) => (v) => {
       draft[key] = v;
+      if (draft.kind === "historical") {
+        operation++;
+        jobs.get("capture")?.abort();
+        notify("");
+      }
       changed(false);
     };
     const evidence = input("Case evidence", draft.evidence, update("evidence"), "pj-code pj-short");
     evidence.readOnly = draft.kind !== "manual";
+    // Capturing a large pair can take time. Keep the draft editable and
+    // discard answers if another edit, file switch or cancellation intervenes.
+    const capture = async (task) => {
+      const epoch = revision;
+      const token = ++operation;
+      const before = json(draft);
+      const current = () =>
+        epoch === revision && token === operation && state?.edit === draft && before === json(draft);
+      try {
+        await task(current);
+      } catch (e) {
+        if (current()) error(e);
+      }
+    };
     const saveCase = () =>
-      guarded(async () => {
+      (draft.kind === "historical" ? capture : guarded)(async (currentCapture) => {
         const project = state.project;
         const name = draft.name.trim();
         const evidence = parse(draft.evidence, "the report");
@@ -930,6 +1136,20 @@ export function createProjects(call, download) {
           if (old) program.cases[draft.index] = item;
           else program.cases.push(item);
           replaceProject(project);
+        } else if (draft.kind === "historical") {
+          if (!draft.outcome) throw Error("Choose an intended outcome before saving.");
+          notify("Checking capture…");
+          const captured = await schedule("capture", "historicalCapture", {
+            previous: state.previous,
+            project,
+            comparisonHash: draft.comparisonHash,
+            program: program.name,
+            name,
+            evidence,
+            expect,
+          });
+          if (!currentCapture()) return;
+          replaceProject(captured);
         } else {
           if (!draft.outcome) throw Error("Choose an intended outcome before saving.");
           const current =
@@ -984,6 +1204,7 @@ export function createProjects(call, download) {
             renderBar();
             files.forget(state.id).catch(() => {});
           } else changed(false);
+          renderExplorer();
           renderPanel();
           renderProgram();
           notify("");

@@ -6,6 +6,9 @@ pub fn supports(op: &str) -> bool {
     matches!(
         op,
         "projectExample"
+            | "historyExample"
+            | "historicalReview"
+            | "historicalCapture"
             | "projectValidate"
             | "projectTest"
             | "projectReview"
@@ -21,6 +24,12 @@ pub fn dispatch(op: &str, input: &Value) -> Result<Value> {
             "../../../examples/decision-lab.noesis.json"
         ))
         .expect("embedded example")),
+        "historyExample" => Ok(
+            serde_json::json!({"previous":dispatch("projectExample",input)?,"project":serde_json::from_str::<Value>(include_str!("../../../examples/weakened.noesis.json")).expect("embedded candidate")}),
+        ),
+        "historicalReview" | "historicalCapture" => {
+            crate::historical::dispatch(op, input, &std::sync::atomic::AtomicBool::new(false))
+        }
         "generate" => analysis::generate(input),
         "explain" => analysis::explain(input),
         _ => project::dispatch(op, input),

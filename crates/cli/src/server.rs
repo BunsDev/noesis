@@ -139,7 +139,12 @@ async fn handle(state: Studio, req: Request) -> Response {
             return error(StatusCode::BAD_REQUEST, "Expected JSON");
         }
         // Analysis may include two sources, 32 predicates and JSON escaping.
-        let kib = if authoring {
+        let kib = if matches!(
+            path.as_str(),
+            "/api/historicalReview" | "/api/historicalCapture"
+        ) {
+            73728
+        } else if authoring {
             40960
         } else if path == "/api/analyze" {
             1024
@@ -230,6 +235,9 @@ fn api(
         .strip_prefix("/api/")
         .filter(|op| noesis_core::authoring::supports(op))
     {
+        if matches!(op, "historicalReview" | "historicalCapture") {
+            return noesis_core::historical::dispatch(op, &body, cancel).map(Some);
+        }
         if op == "projectReview" || op == "projectTest" {
             return noesis_core::project::dispatch_with_cancel(op, &body, cancel).map(Some);
         }

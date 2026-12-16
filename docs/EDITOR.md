@@ -8,9 +8,9 @@ Engineering notes for the Noesis Editor in `apps/editor`: what it is for, how it
 
 The editor is the third way to reach the Noesis core, after the CLI and the browser workbench. It exists to try the language and its use cases in a native window: write a program, supply a report, decide one grant, and read the record.
 
-Version 0.3.0 adds persistent project authoring and hypothetical regression testing. Every decision, diagnostic, digest and comparison on screen is produced by `noesis-core`, the same crate the CLI and the workbench use, so a record made in the editor verifies under `noesis verify-file` and the other way round.
+Version 0.4.0 compares complete project snapshots as well as pinned program sources. Every decision, diagnostic, digest and comparison on screen is produced by `noesis-core`, the same crate the CLI and the workbench use, so a record made in the editor verifies under `noesis verify-file` and the other way round.
 
-| In scope for 0.3.0 | Out of scope for 0.3.0 |
+| In scope for 0.4.0 | Out of scope for 0.4.0 |
 | --- | --- |
 | Check, preview, grant, denial, fork, compare, history, verify, export | Model proposals |
 | Scoped project files and standalone examples | In-place saves to arbitrary filesystem paths |
@@ -104,6 +104,14 @@ The [project workflow](../apps/editor/README.md#keep-a-regression) uses the same
 
 A source, policy, baseline or suite change clears displayed results and advances a revision before scheduling tests and full review. An open case form shows an untested state. Separate queues for tests, review and discovery suppress superseded work. Browser requests use abort signals. A native task already dispatched can finish, but only its current revision may update the screen. Results are paged in groups of 20, placing failed or changed cases first. Reports and captured origins come from the Rust engine.
 
+### Historical review
+
+The History tab keeps an earlier project in memory beside the draft, separate from each program's pinned baseline. The candidate alone can pass even while the earlier cases or properties fail. The global badge therefore tracks historical status until the snapshot is cleared. The comparison view shows the current review separately. New edits clear results and acknowledgements immediately. The History tab defers a separate current-only analysis until the reviewer opens Review. Comparisons run in a separate queue, with cancellation and sequence checks for stale replies. Editing the capture form while its request runs discards that response without blocking the rest of the workspace. The shared `ui/projects.history.js` renders the Rust report and pages replay changes ten at a time.
+
+Authoring never writes back to the earlier snapshot. Restoring one program replaces its source, policy, pinned baseline and original cases in the draft after confirmation. Cases with names absent from the earlier program stay in the draft. The core validates their compatibility during review and again before file save. The recovery copy includes the comparison input, while a saved candidate file contains only the project. Acknowledgement lasts for one live comparison and can be retained in an exported report. On reopening a candidate file, select the earlier snapshot again.
+
+Drafts, recovery copies and the ledger carry over from earlier editor versions. Saved project files use the shared project directory. Choose **Save as** for a separate copy.
+
 ### The editor's ledger is its own
 
 By default the ledger is `ledger.sqlite` in the application data directory. `NOESIS_DB` overrides it.
@@ -170,6 +178,9 @@ Every call is `noesis(op, input)`. A success is JSON. A failure is a diagnostic:
 | `projectFiles` | `{}` | `{directory, files}` |
 | `projectOpen` | `{file}` | `{file, revision, project}` |
 | `projectSave` | `{file, project, revision?}` | `{file, revision}` with create-only semantics if the revision is omitted |
+| `historyExample` | `{}` | Earlier and weakened Decision lab snapshots |
+| `historicalReview` | `{previous, project, acknowledgement?}` | Historical report including the independent current status |
+| `historicalCapture` | `{previous, project, comparisonHash, program, name, evidence, expect}` | Candidate with the explicitly expected historical case |
 | `projectExample` | none | Independent copy of Decision lab |
 | `projectValidate`, `projectTest`, `projectReview`, `projectCapture`, `projectAccept` | [Project requests](PROJECT_FORMAT.md) | The corresponding core result |
 | `generate`, `explain` | [Discovery requests](COUNTERFACTUALS.md) | Generated reports or counterfactual result |
