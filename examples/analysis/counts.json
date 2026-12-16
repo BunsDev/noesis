@@ -1,0 +1,4 @@
+{
+  "version": 1,
+  "assumptions": [{ "name": "Possible test count", "rule": "passed <= total" }]
+}

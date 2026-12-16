@@ -1,0 +1,23 @@
+familiar Hekate {
+  intent "Assess a patch against its test report"
+  input total: int
+  input passed: int
+  input flaky: int
+  input clean: bool
+
+  belief complete = total > 0 and passed >= total
+  belief stable = flaky == 0
+
+  propose assess when total > 0
+  sandbox wasm
+  check "Every test passed" = complete
+  check "No flaky tests" = stable
+  check "Clean build" = clean
+
+  view "Patch review" {
+    show passed "Passed"
+    show total "Tests"
+    show stable "Stable"
+    show clean "Clean"
+  }
+}

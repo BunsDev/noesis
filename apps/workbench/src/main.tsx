@@ -17,9 +17,11 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { createAnalysis } from "../../editor/ui/analysis.js";
 import { type Draft, download, Editor, type Issue } from "./editor.js";
 import { Inspector, type Panel } from "./inspector.js";
 import "./style.css";
+import "../../editor/ui/analysis.css";
 
 const session = document.querySelector<HTMLMetaElement>("meta[name=noesis-session]")?.content ?? "";
 const titles: Record<string, string> = {
@@ -44,6 +46,7 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
   if (!response.ok) throw Object.assign(new Error(result.error), result);
   return result;
 }
+const analyze = createAnalysis((request) => api("analyze", request));
 function payload(draft: Draft) {
   try {
     return { source: draft.source, evidence: JSON.parse(draft.facts), parent: draft.parent };
@@ -56,6 +59,8 @@ function App() {
   const [rows, setRows] = useState<HistoryRow[]>([]);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<Draft>();
+  const [dirty, setDirty] = useState(false);
+  const [previous, setPrevious] = useState<Draft[]>([]);
   const [preview, setPreview] = useState<Preview>();
   const [detail, setDetail] = useState<Detail>();
   const [issue, setIssue] = useState<Issue>();
@@ -82,6 +87,7 @@ function App() {
     setPreview(undefined);
     setError("");
     setDrawer(false);
+    setDirty(false);
     setDraft({ name: sample.name, source: sample.source, facts: json(sample.evidence), parent });
     setDetail(saved);
     setPanel(saved?.diff ? "Changes" : "Overview");
@@ -150,6 +156,7 @@ function App() {
     setPreview(undefined);
     setIssue(undefined);
     setDraft(next);
+    setDirty(true);
   }
   async function execute(granted: boolean) {
     if (busy || !preview || detail || !draft) return;
@@ -296,29 +303,73 @@ function App() {
               <h1>{snapshot?.view.title ?? (draft ? "Edit draft" : "Connecting…")}</h1>
               <p>{snapshot?.intent ?? "Provide a program and evidence to preview a decision."}</p>
             </div>
-            {record && (
-              <div className="actions">
+            <div className="actions">
+              {previous.length > 0 && (
                 <button
                   type="button"
+                  disabled={busy}
                   className="outlined"
-                  onClick={() => download(json(record), `noesis-${record.id}.json`)}
+                  onClick={() => {
+                    const restored = previous.at(-1);
+                    if (!restored) return;
+                    if (
+                      dirty &&
+                      !window.confirm("Discard your current edits and restore the previous draft?")
+                    )
+                      return;
+                    setPrevious(previous.slice(0, -1));
+                    setDetail(undefined);
+                    setPanel("Overview");
+                    setError("");
+                    sessionStorage.removeItem("selected");
+                    edit(restored);
+                    setVersion((n) => n + 1);
+                  }}
                 >
-                  <Download />
-                  Export JSON
+                  Restore draft ({previous.length})
                 </button>
-                {record.receipt.status !== "unknown" && (
+              )}
+              {draft && !record && (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  disabled={busy}
+                  className="outlined"
+                  onClick={() => {
+                    analyze(draft.source, (source, evidence) => {
+                      setPrevious((items) => [...items, draft]);
+                      load({ source, evidence });
+                    });
+                  }}
+                >
+                  <GitPullRequest />
+                  Analyze
+                </button>
+              )}
+              {record && (
+                <>
                   <button
                     type="button"
-                    disabled={busy}
-                    className="primary"
-                    onClick={() => load(record, record.id)}
+                    className="outlined"
+                    onClick={() => download(json(record), `noesis-${record.id}.json`)}
                   >
-                    <GitFork />
-                    Fork evidence
+                    <Download />
+                    Export JSON
                   </button>
-                )}
-              </div>
-            )}
+                  {record.receipt.status !== "unknown" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="primary"
+                      onClick={() => load(record, record.id)}
+                    >
+                      <GitFork />
+                      Fork evidence
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
           {draft && (
             <div className="columns">

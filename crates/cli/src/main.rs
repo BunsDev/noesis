@@ -1,3 +1,4 @@
+mod analysis;
 mod model;
 mod server;
 use clap::Parser;
@@ -16,6 +17,7 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const HELP: &str = "Noesis 0.2 · local decision workbench
   noesis demo
   noesis check PROGRAM.noe
+  noesis analyze PROGRAM.noe [--baseline OLD.noe] [--policy POLICY.json]
   noesis run PROGRAM.noe --input REPORT.json [--allow-assess] [--model NAME] [--id KEY]
   noesis fork ID --input REPORT.json [--allow-assess] [--model NAME] [--id KEY]
   noesis history
@@ -38,6 +40,10 @@ struct Args {
     json: bool,
     #[arg(long)]
     db: Option<String>,
+    #[arg(long)]
+    baseline: Option<String>,
+    #[arg(long)]
+    policy: Option<String>,
     #[arg(long)]
     input: Option<String>,
     #[arg(long)]
@@ -154,10 +160,17 @@ fn command() -> Result<u8> {
     let arity = match cmd {
         "demo" | "history" | "studio" => 0,
         "compare" => 2,
-        "check" | "verify-file" | "verify" | "show" | "run" | "fork" => 1,
+        "analyze" | "check" | "verify-file" | "verify" | "show" | "run" | "fork" => 1,
         _ => return Err(HELP.into()),
     };
     ensure(args.len() == arity, HELP)?;
+    if cmd == "analyze" {
+        return analysis::command(&v, &args[0]);
+    }
+    ensure(
+        v.baseline.is_none() && v.policy.is_none(),
+        "Only analyze accepts --policy or --baseline",
+    )?;
     if cmd == "check" {
         let p = parse(&fs::read_to_string(&args[0])?)?;
         Worker::prepare(&p)?;

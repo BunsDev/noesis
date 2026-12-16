@@ -44,7 +44,7 @@ Inside the editor there are three layers:
 
 | Layer | Files | Responsibility |
 | --- | --- | --- |
-| Interface | `ui/index.html`, `ui/app.js`, `ui/styles.css` | Edit text, hold the workspace, ask the host, render the answer. Decides nothing except the grant. |
+| Interface | `ui/index.html`, `ui/app.js`, `ui/styles.css`, `ui/analysis.js`, `ui/analysis.css` | Edit text, hold the workspace, ask the host, render the answer. Decides nothing except the grant. |
 | Shell | `src-tauri/src/lib.rs`, `tauri*.conf.json`, `capabilities/main-ui.json` | Open the window and the ledger, register one command, pass calls to the engine. |
 | Engine | `src-tauri/src/engine.rs` | Map each operation to `noesis-core`, shape the result, guard exports. No Tauri types. |
 
@@ -70,7 +70,7 @@ The interface calls `invoke('noesis', { op, input })`. The host dispatches on `o
 
 `ui/` is served as it is. `withGlobalTauri` exposes `window.__TAURI__`, so the interface needs no npm import to reach the host.
 
-- **Why:** nothing to build, nothing to install, and the root npm workspace and lockfile do not change. The whole interface is three files a reader can open.
+- **Why:** nothing to build, nothing to install, and the root npm workspace and lockfile do not change. The browser workbench also imports the dependency-free analysis dialog and its stylesheet.
 - **Cost:** one long `app.js` with hand-written rendering. That is reasonable at this size and would not be at three times it.
 
 ### No plugins and one permission
@@ -118,6 +118,12 @@ Opening a program that is not yet the draft's program selects it and its same-na
 
 - **Why:** the first version re-paired on every open, so a pairing chosen in the toolbar (`patch.noe` with `regression.json`) was silently undone by clicking back to the program's tab, and the next grant recorded a different decision from the one on screen.
 
+### Compare acceptance from a draft
+
+The [analysis journey](../apps/editor/README.md#compare-programs-and-replay-a-counterexample) uses a modal dialog. Its baseline and policy survive closing the dialog within one session. Changing the policy or pin clears the result and invalidates pending replies. Closing the dialog releases the draft for editing. The next analysis reads the newly selected program. Global recording shortcuts stay disabled inside the modal.
+
+The host handles `analyze` separately from recording. The interface displays synthetic reports with the concrete guard, belief and check values returned by the core. Highlighted trace rows have changed truth values or appear on one side only. A witness opens as a separate draft using the same collision checks as opening a saved record. Loading clears the active fork link and carries no grant.
+
 ### One press, one record
 
 `record()` reads the draft once, marks the window busy before its first await, previews that same draft, and sends that same draft. A repeated key event is ignored.
@@ -159,6 +165,7 @@ Every call is `noesis(op, input)`. A success is JSON. A failure is a diagnostic:
 | `examples` | none | `{ files: { name: text } }` for the seven shipped files |
 | `check` | `{ source }` | `{ familiar, intent, title, inputs, beliefs, checks, imports, moduleBytes, moduleHash, template }` |
 | `preview` | `{ source, evidence }` | The plan snapshot with `proposal`. Records nothing. |
+| `analyze` | `{ source, baseline?, policy? }` | Domain status, candidate reachability, optional acceptance comparison, invariant results and replayed witnesses |
 | `run` | `{ source, evidence, granted, parent?, id? }` | `{ record, diff, validation }` |
 | `history` | none | The 50 newest rows: `{ id, parent, title, familiar, revision, status, createdAt }` |
 | `open` | `{ id }` | `{ record, diff, validation }` |

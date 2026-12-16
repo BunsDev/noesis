@@ -136,3 +136,42 @@ export interface Example {
 export interface Preview extends Snapshot {
   proposal: Proposal;
 }
+
+export interface AnalysisRule {
+  name: string;
+  rule: string;
+}
+export interface AnalysisPolicy {
+  version: 1;
+  assumptions?: AnalysisRule[];
+  invariants?: AnalysisRule[];
+}
+export interface AnalysisRequest {
+  source: string;
+  baseline?: string;
+  policy?: AnalysisPolicy;
+}
+export interface AnalysisTrace {
+  guard: boolean;
+  guardRule: string;
+  accepted: boolean;
+  beliefs: (AnalysisRule & { value: boolean })[];
+  checks: { label: string; rule: string; value: boolean }[];
+}
+export interface AnalysisWitness {
+  kind: "widened" | "narrowed" | "violation";
+  name?: string;
+  evidence: Evidence;
+  baseline?: AnalysisTrace;
+  candidate: AnalysisTrace;
+}
+export interface AnalysisResult {
+  status: "complete" | "contradictory" | "unresolved";
+  policy: Required<AnalysisPolicy>;
+  reason?: string;
+  comparison?: "equivalent" | "widened" | "narrowed" | "both";
+  reachable?: boolean;
+  redundant?: string[];
+  invariants: { name: string; status: "proved" | "violated" | "vacuous" }[];
+  witnesses: AnalysisWitness[];
+}

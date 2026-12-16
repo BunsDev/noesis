@@ -119,7 +119,7 @@ async fn handle(state: Studio, req: Request) -> Response {
         return error(StatusCode::FORBIDDEN, "Reload the local workbench");
     }
     let body = if req.method() == Method::POST
-        && matches!(path.as_str(), "/api/preview" | "/api/run")
+        && matches!(path.as_str(), "/api/preview" | "/api/run" | "/api/analyze")
     {
         if !h.contains_key(header::ORIGIN) {
             return error(StatusCode::FORBIDDEN, "Expected same-origin request");
@@ -129,9 +129,21 @@ async fn handle(state: Studio, req: Request) -> Response {
         {
             return error(StatusCode::BAD_REQUEST, "Expected JSON");
         }
-        let bytes = match timeout(Duration::from_secs(10), to_bytes(req.into_body(), 98304)).await {
+        // Analysis may include two sources, 32 predicates and JSON escaping.
+        let kib = if path == "/api/analyze" { 1024 } else { 96 };
+        let bytes = match timeout(
+            Duration::from_secs(10),
+            to_bytes(req.into_body(), kib * 1024),
+        )
+        .await
+        {
             Ok(Ok(bytes)) => bytes,
-            Ok(Err(_)) => return error(StatusCode::BAD_REQUEST, "Request exceeds 96 KiB"),
+            Ok(Err(_)) => {
+                return error(
+                    StatusCode::BAD_REQUEST,
+                    &format!("Request exceeds {kib} KiB"),
+                );
+            }
             Err(_) => return error(StatusCode::REQUEST_TIMEOUT, "Request timed out"),
         };
         match serde_json::from_slice::<Value>(&bytes) {
@@ -160,6 +172,9 @@ async fn handle(state: Studio, req: Request) -> Response {
 fn api(state: &Studio, path: &str, body: Value) -> Result<Option<Value>> {
     if path == "/api/examples" {
         return Ok(Some(super::examples()));
+    }
+    if path == "/api/analyze" {
+        return noesis_core::analysis::analyze(&body).map(Some);
     }
     if path == "/api/preview" {
         let mut preview = plan(source(&body)?, &body["evidence"])?.snapshot;
