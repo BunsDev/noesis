@@ -121,6 +121,7 @@ Only an explicit CLI `--model NAME` sends intent, facts and eligibility to the f
 - [HTTP contract and troubleshooting](docs/INTERFACES.md)
 - [Rust core](crates/core/src), [CLI, server and model](crates/cli/src), [Node binding](crates/bindings/src), [React application](apps/workbench/src)
 - [Parity matrix and measured results](docs/REWRITE_PROGRESS.md)
+- [Evaluation benchmarks, semantic diff and invariant analysis plan](docs/DECISION_ANALYSIS.md)
 
 Run `npm run check` for the sample language check and strict TypeScript, `npm test` for built assets, native tests, SDK, contract, HTTP and CLI tests, and `npm run lint` for Biome, rustfmt and warning-free Clippy. Install the Chromium version used by Playwright with `npx playwright install chromium` (on Linux use `--with-deps` if needed). Run `npm run verify` for all those checks, release builds and real browser tests. Screenshots are under test-results. Use `npm run e2e` separately after building.
 
