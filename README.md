@@ -44,6 +44,17 @@ The pre-commit hook checks the full Git index, including partially staged files.
 | [Research brief](examples/research.noe) | [Sources](examples/research.json) | Failed on attribution and review |
 | [Reply continuity](examples/continuity.noe) | [Synthetic IDs](examples/continuity.json) | Failed on session mismatch |
 
+## Analyze a rule before granting it
+
+With a local `z3` on PATH, open **Analyze** in a draft to compare an edit with a pinned baseline or check a property over every admissible input. A counterexample can be loaded as synthetic evidence for a separate replay. Analysis creates no receipt. Try the [worked examples](docs/ANALYSIS.md) or run these commands after building.
+
+```sh
+target/release/noesis analyze examples/analysis/edited-patch.noe --baseline examples/patch.noe
+target/release/noesis analyze examples/analysis/edited-patch.noe --baseline examples/patch.noe --policy examples/analysis/counts.json
+```
+
+Changing equality to “at least” admits impossible test counts. The two rules accept exactly the same reports once the analysis assumes that passed tests cannot exceed total tests. The assumption leaves ordinary execution unchanged.
+
 ## Native CLI
 
 After building, use `target/release/noesis`. The tiny `node bin/noesis.js` launcher forwards arguments, signals and exit codes to that binary. Use `--json` for machine-readable output. The ledger path resolves from `--db FILE`, then nonempty `NOESIS_DB`, then `.noesis/ledger.sqlite` under the calling directory. Use `:memory:` for a process-local ledger.
@@ -72,7 +83,7 @@ The failed fork exits 1 intentionally. Run and fork accept `--input FILE` (requi
 | 3 | Unknown assessment or unresolved verification |
 | 64 | Invalid input, invalid record, service or operational failure |
 
-Verification always prints JSON. A consistent failed decision verifies with exit 0. Only run and fork use the assessment exit mapping. Studio accepts ports 0–65535, with 0 asking the OS for a free port.
+Verification always prints JSON. A consistent failed decision verifies with exit 0. Only run and fork use the assessment exit mapping. The [analysis exit codes](docs/INTERFACES.md#analysis-interfaces) distinguish violations, empty domains and unresolved analysis. Studio accepts ports 0–65535, with 0 asking the OS for a free port.
 
 ## Desktop editor
 
@@ -121,7 +132,8 @@ Only an explicit CLI `--model NAME` sends intent, facts and eligibility to the f
 - [HTTP contract and troubleshooting](docs/INTERFACES.md)
 - [Rust core](crates/core/src), [CLI, server and model](crates/cli/src), [Node binding](crates/bindings/src), [React application](apps/workbench/src)
 - [Parity matrix and measured results](docs/REWRITE_PROGRESS.md)
-- [Evaluation benchmarks, semantic diff and invariant analysis plan](docs/DECISION_ANALYSIS.md)
+- [Reusable programs and release benchmarks](docs/PERFORMANCE.md)
+- [Semantic comparison and invariants](docs/ANALYSIS.md) and [original research notes](docs/DECISION_ANALYSIS.md)
 
 Run `npm run check` for the sample language check and strict TypeScript, `npm test` for built assets, native tests, SDK, contract, HTTP and CLI tests, and `npm run lint` for Biome, rustfmt and warning-free Clippy. Install the Chromium version used by Playwright with `npx playwright install chromium` (on Linux use `--with-deps` if needed). Run `npm run verify` for all those checks, release builds and real browser tests. Screenshots are under test-results. Use `npm run e2e` separately after building.
 
