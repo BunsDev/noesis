@@ -480,6 +480,8 @@ try {
     equal(await page.inputValue('#code-editor'), changed, 'candidate edits are preserved in the source file');
   } else {
     await dialog.getByText(/Unresolved/).waitFor();
+    await action('Close');
+    await dialog.waitFor({ state: 'hidden' });
     equal((await ask('history')).ok.length, countBefore);
   }
 
