@@ -41,3 +41,7 @@ pub fn ensure(ok: bool, message: impl ToString) -> Result<()> {
 pub mod compiler;
 pub mod ledger;
 pub mod runtime;
+
+pub mod analysis;
+pub mod prepared;
+mod solver;

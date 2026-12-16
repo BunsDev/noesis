@@ -69,29 +69,54 @@ pub struct Worker {
     count: usize,
 }
 
-impl Worker {
-    pub fn prepare(program: &Program) -> Result<Self> {
+pub(crate) struct Validated {
+    bytes: Vec<u8>,
+    module: wasmi::Module,
+    count: usize,
+}
+
+fn validation(e: wasmi::Error) -> Diagnostic {
+    Diagnostic::new("wasm validation", e)
+}
+
+impl Validated {
+    pub(crate) fn new(program: &Program) -> Result<Self> {
         let bytes = compile(program);
-        let validation = |e: wasmi::Error| Diagnostic::new("wasm validation", e);
         let engine = Engine::new(Config::default().consume_fuel(true));
         let module = wasmi::Module::new(&engine, &bytes[..]).map_err(validation)?;
         if module.imports().len() != 0 {
             return Err(Diagnostic::new("wasm validation", "Imports forbidden"));
         }
-        let mut store = Store::new(&engine, ());
-        store.set_fuel(100_000).map_err(validation)?;
-        let instance = Linker::new(&engine)
-            .instantiate(&mut store, &module)
-            .map_err(validation)?
-            .ensure_no_start(&mut store)
-            .map_err(|e| Diagnostic::new("wasm validation", e))?;
         Ok(Self {
             bytes,
-            store,
-            instance,
+            module,
             count: program.checks.len(),
         })
     }
+
+    pub(crate) fn instantiate(&self) -> Result<Worker> {
+        let engine = self.module.engine();
+        let mut store = Store::new(engine, ());
+        store.set_fuel(100_000).map_err(validation)?;
+        let instance = Linker::new(engine)
+            .instantiate(&mut store, &self.module)
+            .map_err(validation)?
+            .ensure_no_start(&mut store)
+            .map_err(|e| Diagnostic::new("wasm validation", e))?;
+        Ok(Worker {
+            bytes: self.bytes.clone(),
+            store,
+            instance,
+            count: self.count,
+        })
+    }
+}
+
+impl Worker {
+    pub fn prepare(program: &Program) -> Result<Self> {
+        Validated::new(program)?.instantiate()
+    }
+
     pub fn execute(&mut self, values: &[Scalar]) -> Result<Vec<bool>> {
         let args: Vec<_> = values.iter().map(|v| Val::I32(v.raw())).collect();
         (0..self.count)

@@ -264,16 +264,7 @@ impl<'a> Parser<'a> {
         let t = self.take();
         serde_json::from_str::<String>(t.text)
             .ok()
-            .filter(|s| {
-                !s.trim().is_empty()
-                    && s.encode_utf16().count() <= 120
-                    && !s.chars().any(|c| {
-                        matches!(
-                            get_general_category(c),
-                            GC::Control | GC::Format | GC::LineSeparator | GC::ParagraphSeparator
-                        )
-                    })
-            })
+            .filter(|s| valid_title(s))
             .ok_or_else(|| t.error("Expected a short, printable quoted string"))
     }
     fn declare(&mut self, id: &str, ty: Type, t: Token) -> Result<()> {
@@ -477,6 +468,43 @@ pub fn parse(source: &str) -> Result<Program> {
     .program()
 }
 
+pub(crate) fn valid_title(s: &str) -> bool {
+    !s.trim().is_empty() && s.encode_utf16().count() <= 120 && !s.chars().any(unprintable)
+}
+
+fn unprintable(c: char) -> bool {
+    matches!(
+        get_general_category(c),
+        GC::Control | GC::Format | GC::LineSeparator | GC::ParagraphSeparator
+    )
+}
+
+/// Policy predicates have access to facts alone, independent of either program's beliefs.
+pub(crate) fn policy_expr(inputs: &[Input], rule: &str) -> Result<Expr> {
+    ensure(rule.len() <= 2048, "Policy predicate exceeds 2048 bytes")?;
+    // Reports repeat the rule verbatim. A comment must not carry terminal escapes
+    // or direction changes that could disguise the verdict beside it.
+    ensure(
+        !rule
+            .chars()
+            .any(|c| unprintable(c) && !matches!(c, '\t' | '\n' | '\r')),
+        "Policy predicate contains an unprintable character",
+    )?;
+    let normalized = rule.replace("\r\n", "\n");
+    let mut parser = Parser {
+        tokens: lex(&normalized)?,
+        pos: 0,
+        symbols: inputs
+            .iter()
+            .enumerate()
+            .map(|(i, x)| (x.name.clone(), (i, x.r#type)))
+            .collect(),
+    };
+    let predicate = parser.predicate()?;
+    parser.expect("<end>")?;
+    Ok(predicate.node)
+}
+
 pub fn valid_label(s: &str, max: usize, extra: &str) -> bool {
     s.len() <= max
         && s.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
@@ -485,27 +513,61 @@ pub fn valid_label(s: &str, max: usize, extra: &str) -> bool {
 }
 
 pub fn bind(program: &Program, input: &Value) -> Result<(Value, Vec<Scalar>)> {
-    ensure(
-        input
-            .as_object()
-            .is_some_and(|m| m.len() == 2 && m.contains_key("facts") && m.contains_key("revision")),
-        "Expected only revision and facts",
-    )?;
-    let revision = &input["revision"];
+    let values = bind_values(program, input)?;
+    let ordered: Value = program
+        .inputs
+        .iter()
+        .zip(&values)
+        .map(|(field, value)| (field.name.clone(), json!(value)))
+        .collect();
+    let mut evidence = json!({"revision":input["revision"]});
+    evidence["facts"] = ordered;
+    Ok((evidence, values))
+}
+
+pub(crate) fn bind_values(program: &Program, input: &Value) -> Result<Vec<Scalar>> {
+    let mut values = Vec::with_capacity(program.inputs.len() + program.beliefs.len());
+    bind_into(program, input, &mut values)?;
+    Ok(values)
+}
+
+// A Series can reuse its own scratch buffer. Failed binding may leave a
+// partial prefix here, so callers only publish the values on success.
+pub(crate) fn bind_into(program: &Program, input: &Value, values: &mut Vec<Scalar>) -> Result<()> {
+    values.clear();
+    let mut fields = input
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(k, v)| (k.as_str(), v));
+    let (revision, facts) = match (fields.next(), fields.next(), fields.next()) {
+        (Some(("revision", r)), Some(("facts", f)), None)
+        | (Some(("facts", f)), Some(("revision", r)), None) => (r, f),
+        _ => {
+            return Err(Diagnostic::new(
+                "validation",
+                "Expected only revision and facts",
+            ));
+        }
+    };
     ensure(
         revision
             .as_str()
             .is_some_and(|s| valid_label(s, 80, "._/-")),
         "Invalid revision",
     )?;
-    let facts = input["facts"]
+    let facts = facts
         .as_object()
         .ok_or_else(|| Diagnostic::new("binding", "Expected a facts object"))?;
-    let mut ordered = json!({});
-    let mut values = vec![];
+    // Normalized reports arrive in declaration order. Preserve lookup by
+    // name and the same diagnostic order for all other permutations.
+    let mut ordered = facts.iter();
     for Input { name, r#type } in &program.inputs {
-        let v = facts
-            .get(name)
+        let v = ordered
+            .next()
+            .filter(|(key, _)| *key == name)
+            .map(|(_, v)| v)
+            .or_else(|| facts.get(name))
             .ok_or_else(|| Diagnostic::new("binding", format!("Missing input {name}")))?;
         let scalar = match r#type {
             Type::Bool => v.as_bool().map(Scalar::Bool),
@@ -518,10 +580,9 @@ pub fn bind(program: &Program, input: &Value) -> Result<(Value, Vec<Scalar>)> {
             Diagnostic::new("binding", format!("Expected {} for {name}", r#type.label()))
         })?;
         values.push(scalar);
-        ordered[name] = json!(scalar);
     }
     ensure(facts.len() == values.len(), "Unexpected input field")?;
-    Ok((json!({"revision":revision,"facts":ordered}), values))
+    Ok(())
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 /* Noesis Editor — dependency-free interface.
    Every decision is made by the Rust core behind one host command. This file
    edits text, asks the host, and renders what came back. */
-'use strict';
+import { createAnalysis } from './analysis.js';
 
 const $ = (selector, context = document) => context.querySelector(selector);
 const $$ = (selector, context = document) => [...context.querySelectorAll(selector)];
@@ -614,17 +614,36 @@ function openRecordInEditor() {
   if (busy) return;
   const stem = `run-${String(r.id).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 8)}`;
   const evidence = `${pretty({ revision: r.evidence.revision, facts: r.evidence.facts })}\n`;
+  try {
+    const base = loadPair(stem, r.source, evidence);
+    toast(`Loaded this decision's program and evidence as ${base}.noe and ${base}.json.`);
+  } catch (error) { report(error); }
+}
+
+const analyze = createAnalysis(request => call('analyze', request));
+function analyzeDraft() {
+  if (busy) { toast('Wait for the current decision to finish.'); return; }
+  analyze(draft().source, (source, evidence) => {
+    const base = loadPair('witness', source, pretty(evidence) + '\n');
+    openFile(`${base}.json`);
+    toast('Synthetic evidence loaded. Your original files are unchanged.');
+  });
+}
+$('#analyze-button').onclick = analyzeDraft;
+
+function loadPair(stem, source, evidence) {
   // Reuse the pair when it still holds this record's text. Otherwise take a free name.
-  const fits = name => [[`${name}.noe`, r.source], [`${name}.json`, evidence]].every(([file, contents]) => !Object.hasOwn(state.files, file) || state.files[file] === contents);
+  const fits = name => [[`${name}.noe`, source], [`${name}.json`, evidence]].every(([file, contents]) => !Object.hasOwn(state.files, file) || state.files[file] === contents);
   let base = stem;
   for (let n = 2; !fits(base); n++) base = `${stem}-${n}`;
-  if (Object.keys({ ...state.files, [`${base}.noe`]: 0, [`${base}.json`]: 0 }).length > 40) { toast('This workspace holds up to 40 files. Remove or export some first.'); return; }
+  if (Object.keys({ ...state.files, [`${base}.noe`]: 0, [`${base}.json`]: 0 }).length > 40) throw new Error('This workspace holds up to 40 files. Export a copy first.');
   state.fork = null;
-  state.files[`${base}.noe`] = r.source;
+  state.files[`${base}.noe`] = source;
   state.files[`${base}.json`] = evidence;
+  state.program = `${base}.noe`; state.evidence = `${base}.json`;
   mode = 'draft';
   openFile(`${base}.noe`);
-  toast(`Loaded this decision's program and evidence as ${base}.noe and ${base}.json.`);
+  return base;
 }
 
 async function loadHistory() {
@@ -755,6 +774,7 @@ function shortcutsDialog() {
 }
 
 const commands = [
+  { name: 'Analyze draft program', icon: 'shield', key: '', action: analyzeDraft },
   { name: 'Allow & run the draft', icon: 'play', key: '⌘ ↵', action: () => record(true) },
   { name: 'Record a denial', icon: 'minus', key: '⌘ ⇧ ↵', action: () => record(false) },
   { name: 'Fork the open decision', icon: 'fork', key: '', action: startFork },
@@ -886,6 +906,7 @@ $('#command-search').onkeydown = event => {
   if (event.key === 'Enter' && matchingCommands[commandIndex]) { event.preventDefault(); $('#command-dialog').close(); matchingCommands[commandIndex].action(); }
 };
 document.addEventListener('keydown', event => {
+  if ($('dialog.analysis[open]')) return;
   const command = event.metaKey || event.ctrlKey;
   if (command && event.key.toLowerCase() === 'k') { event.preventDefault(); if ($('#command-dialog').open) $('#command-dialog').close(); else if (!$('#app-dialog').open) openCommands(); return; }
   if (command && event.key.toLowerCase() === 'b') { event.preventDefault(); toggleSidebar(); return; }

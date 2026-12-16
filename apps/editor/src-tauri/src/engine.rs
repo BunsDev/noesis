@@ -114,6 +114,7 @@ impl Engine {
                 Ok(json!({ "files": files }))
             }
             "check" => check(input),
+            "analyze" => noesis_core::analysis::analyze(input),
             "preview" => {
                 let mut preview = plan(source(input)?, &evidence(input)?)?.snapshot;
                 preview["proposal"] = proposal(&preview, &Value::Null)?;
@@ -331,6 +332,26 @@ mod tests {
             assert_eq!(preview["engine"], ENGINE);
             assert_eq!(preview["proposal"]["by"], "rule");
         }
+    }
+
+    #[test]
+    fn analysis_has_no_grant_or_ledger_effects() {
+        let (e, _dir) = engine();
+        let source = example("patch.noe");
+        let result = e
+            .dispatch("analyze", &json!({"source":source,"baseline":source}))
+            .unwrap();
+        if result["status"] == "complete" {
+            assert_eq!(result["comparison"], "equivalent");
+        } else {
+            assert_eq!(result["status"], "unresolved");
+            assert!(result["reason"].is_string());
+        }
+        assert!(
+            e.dispatch("analyze", &json!({"source":source, "granted":true}))
+                .is_err()
+        );
+        assert_eq!(e.dispatch("history", &Value::Null).unwrap(), json!([]));
     }
 
     #[test]

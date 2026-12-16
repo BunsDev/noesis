@@ -79,6 +79,15 @@ The editor opens on the shipped patch example: `patch.noe` is the program and `p
 
 The toolbar always names the draft: **Program** → **Evidence**. Opening a different program selects it and its same-named report. To pair a program with another report, such as `patch.noe` with `regression.json`, choose the report under **Evidence**. That choice stays while you move between the two files.
 
+### Compare programs and replay a counterexample
+
+1. Open `continuity.noe`. Choose **Analyze** in the toolbar or **Analyze draft program** in quick actions. Select **Pin baseline** and close the dialog with Escape.
+2. Replace `hasReply and not withdrawn` with `hasReply or not withdrawn` in the draft. Open **Analyze** again. Expand **Baseline** or **Candidate** to inspect the exact source.
+3. Select **Add invariant**, enter a unique name such as “Withdrawn replies never pass” and enter `not withdrawn` as the rule. Select **Run analysis**. The candidate accepts additional reports. Scroll to the violation for a withdrawn reply that the candidate accepts.
+4. Select **Load candidate draft** on the violation. The editor opens a separate `witness.noe` and `witness.json` pair, choosing a numbered name if needed. The original files and ledger stay unchanged. Choose **Allow & run** only if you want to record the replay.
+
+Analysis uses local Z3 on the host's PATH. If the solver is unavailable, analysis is unresolved and you can still preview and record decisions. The dialog analyzes the current draft program independently of the selected evidence. A pin and policy stay in memory until reload. Unpin and remove any old rules before changing to a different input schema. Assumptions restrict the reports considered during analysis. They have no effect on later assessments. Invariants describe what must hold on every passing candidate report. Both use input names and Boolean expressions.
+
 To record the same three decisions as `noesis demo` in one step, open quick actions with Cmd/Ctrl + K and choose **Record the three demo decisions**.
 
 ## What it does
@@ -168,13 +177,13 @@ Quick actions hold everything that has no button of its own:
 
 ### Architecture
 
-The interface is three static files with no dependencies and no build step. It reaches the host through one application command. The host is a thin Tauri shell around a dispatcher, and the dispatcher calls the same `noesis-core` crate as the CLI and the workbench.
+The interface uses static files with no dependencies and no build step. It reaches the host through one application command. The host is a thin Tauri shell around a dispatcher, and the dispatcher calls the same `noesis-core` crate as the CLI and the workbench.
 
 ```mermaid
 flowchart TB
   subgraph window["Window (system WebView)"]
     direction LR
-    ui["ui/index.html · app.js · styles.css"]
+    ui["ui/index.html · app.js · styles.css · analysis.js · analysis.css"]
     ws[("Workspace files<br/>localStorage")]
     ui <--> ws
   end
@@ -279,7 +288,7 @@ NOESIS_DB="$PWD/.noesis/ledger.sqlite" npm run editor
 
 ## Security boundary
 
-- **One command.** The interface can call `noesis(op, input)` and nothing else. The operations are `about`, `examples`, `check`, `preview`, `run`, `history`, `open`, `compare`, `verify` and `export`. An unknown operation is refused.
+- **One command.** The interface can call `noesis(op, input)` and nothing else. The operations are `about`, `examples`, `check`, `preview`, `analyze`, `run`, `history`, `open`, `compare`, `verify` and `export`. An unknown operation is refused.
 - **One permission.** No Tauri plugin is installed. The `main-ui` capability grants `core:window:allow-start-dragging`, so the title bar the interface draws can move the window. The window has no shell, process, network or general filesystem access.
 - **One place to write files.** `export` writes one text file of at most 8 MiB into the downloads folder. The name must be a plain file name ending in `.json`, `.noe`, `.md` or `.txt`, so it cannot name another folder.
 - **Bundle content only.** The content security policy allows scripts, styles, fonts and images from the application bundle only, with no inline scripts or styles. It forbids frames and form posts, and limits connections to Tauri's IPC.
@@ -293,6 +302,7 @@ This is not an operating-system sandbox, and the editor is a single-user local t
 | Path | Purpose |
 | --- | --- |
 | `ui/index.html` | The shell markup and the icon sprite |
+| `ui/analysis.js`, `ui/analysis.css` | Program analysis dialog shared with the browser workbench |
 | `ui/app.js` | State, rendering and event handling. No dependencies. |
 | `ui/styles.css` | The Coven shell and the pane styles |
 | `ui/assets/fonts/` | Inter, EB Garamond and JetBrains Mono, with their licenses |

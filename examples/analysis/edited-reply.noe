@@ -1,0 +1,26 @@
+# Check the eligibility of a proposed reply from a saved run.
+familiar Hekate {
+  intent "Check whether a recovered reply belongs to this run"
+  input expectedSession: int
+  input observedSession: int
+  input expectedRun: int
+  input observedRun: int
+  input hasReply: bool
+  input withdrawn: bool
+
+  belief linked = expectedRun == observedRun and expectedSession == observedSession
+  belief available = hasReply or not withdrawn
+  belief eligible = linked and available
+
+  propose assess when expectedSession > 0 and expectedRun > 0
+  sandbox wasm
+  check "The run and the session match" = linked
+  check "Reply present and active" = available
+
+  view "Reply continuity" {
+    show expectedRun "Expected run"
+    show observedRun "Source run"
+    show linked "Linked"
+    show eligible "Eligible"
+  }
+}

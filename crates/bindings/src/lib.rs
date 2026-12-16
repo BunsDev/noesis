@@ -15,6 +15,7 @@ fn decode(text: &str) -> Result<Value> {
 }
 fn pure(op: &str, p: &Value) -> Result<Value> {
     match op {
+        "analyze" => noesis_core::analysis::analyze(p),
         "plan" => Ok(json!(runtime::plan(runtime::source(p)?, &p["evidence"])?)),
         "bind" => {
             let program = serde_json::from_value(p["program"].clone())

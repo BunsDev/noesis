@@ -48,3 +48,19 @@ The compiler emits a dependency list for each belief, condition and check. Depen
 ## Diagnostics and embedding
 
 Line and column are one-based. Columns and label lengths count UTF-16 code units, while the source limit counts exact UTF-8 bytes before CRLF normalization. Source hashes preserve the submitted line endings. Each compiled predicate records its first line, a token-spaced rule and first-use ordered dependencies. Binding orders facts by input declaration. The assignment of authority always belongs to the host. See the [typed SDK example](../README.md#embedding).
+
+## Analysis policy version 1
+
+Analysis accepts a separate JSON policy. Programs and receipts retain their existing grammar and engine identity. The following policy uses the patch program's inputs.
+
+```json
+{
+  "version": 1,
+  "assumptions": [{ "name": "Possible counts", "rule": "passed <= total" }],
+  "invariants": [{ "name": "No flaky tests on pass", "rule": "flaky == 0" }]
+}
+```
+
+A supplied policy requires integer `version` 1. Each optional array defaults to empty and holds up to 16 objects with exactly `name` and `rule`. Unknown fields are errors. Names follow label restrictions and must be unique across both lists. A rule contains one complete Boolean predicate up to 2,048 UTF-8 bytes with the same tokens, expression limits, precedence and type rules as the program. Control and formatting characters other than tabs and line breaks are errors, including inside comments, because reports repeat the rule. Only declared inputs are in scope. Beliefs, outcomes and view labels are unavailable. The name `passed` in this example denotes a count. A policy expression diagnostic identifies the list, zero-based index and name, with locations relative to the predicate when available.
+
+Assumptions are conjoined for both programs. Each invariant is a separate obligation on accepted candidate reports. Analysis can compare programs with differently ordered declarations if the input names and types match exactly. A policy never changes which reports the runtime binds. See the [worked examples](ANALYSIS.md).

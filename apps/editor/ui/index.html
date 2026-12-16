@@ -8,7 +8,8 @@
   <title>Noesis Editor</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
-  <script defer src="./app.js"></script>
+  <link rel="stylesheet" href="./analysis.css">
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
 <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -106,6 +107,7 @@
           <span class="fork-chip" id="fork-chip" hidden><svg class="icon"><use href="#i-fork"/></svg><span id="fork-label"></span><button id="cancel-fork" type="button" aria-label="Leave the fork" title="Leave the fork"><svg class="icon"><use href="#i-x"/></svg></button></span>
           <span class="draft-state" id="draft-state"></span>
           <span class="toolbar-spacer"></span>
+          <button class="button" id="analyze-button" type="button" aria-haspopup="dialog">Analyze</button>
           <button class="button" id="deny-button" type="button" title="Record a denial (⌘⇧↵)"><svg class="icon"><use href="#i-minus"/></svg>Record denial</button>
           <button class="button primary" id="run-button" type="button" title="Allow one assessment and record it (⌘↵)"><svg class="icon fill-icon"><use href="#i-play"/></svg><span>Allow &amp; run</span><kbd>⌘↵</kbd></button>
         </div>

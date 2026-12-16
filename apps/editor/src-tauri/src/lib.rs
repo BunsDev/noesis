@@ -11,10 +11,19 @@ use tauri::Manager;
 
 #[tauri::command]
 async fn noesis(
-    engine: tauri::State<'_, Engine>,
+    engine: tauri::State<'_, std::sync::Arc<Engine>>,
     op: String,
     input: Value,
 ) -> Result<Value, Value> {
+    // Analysis can occupy a solver for several seconds. Leave the async
+    // executor and the ledger free for previews and independent requests.
+    if op == "analyze" {
+        let engine = engine.inner().clone();
+        return tauri::async_runtime::spawn_blocking(move || engine.dispatch(&op, &input))
+            .await
+            .map_err(|_| json!({"phase":"analysis","message":"Analysis task stopped"}))?
+            .map_err(|d| json!(d));
+    }
     if op == "about" {
         // One line per interface start, so a terminal shows the WebView reached the host.
         eprintln!(
@@ -46,7 +55,7 @@ pub fn run() {
                 .path()
                 .download_dir()
                 .or_else(|_| app.path().home_dir().map(|home| home.join("Downloads")))?;
-            app.manage(Engine::open(&ledger, exports)?);
+            app.manage(std::sync::Arc::new(Engine::open(&ledger, exports)?));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![noesis])

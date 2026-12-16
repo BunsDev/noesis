@@ -2137,3 +2137,34 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+
+/* Keep both grant choices and the fork exit available with a wide sidebar. */
+#draft-bar {
+  container-type: inline-size;
+}
+@container (max-width: 740px) {
+  #draft-bar .toolbar-label,
+  #draft-bar kbd,
+  #draft-bar .button .icon {
+    display: none;
+  }
+  #draft-bar .button {
+    padding-inline: 7px;
+  }
+  #fork-label {
+    max-width: 55px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@container (max-width: 610px) {
+  #draft-bar .toolbar-field {
+    min-width: 65px;
+  }
+  #draft-bar > .icon,
+  #draft-bar .toolbar-spacer,
+  #draft-bar .draft-state,
+  #fork-label {
+    display: none;
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "version": 1,
+  "invariants": [{ "name": "Withdrawn replies never pass", "rule": "not withdrawn" }]
+}

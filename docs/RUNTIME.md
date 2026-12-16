@@ -70,3 +70,11 @@ The multi-stage Dockerfile builds the static workbench and the native CLI. The d
 docker build -t noesis-local:0.2 .
 docker run --rm --network none --read-only --cap-drop ALL noesis-local:0.2 demo
 ```
+
+## Local analysis
+
+The Rust core shares [prepared programs](PERFORMANCE.md) across preview, replay, analysis and execution. Repeated source text can reuse parsing, resolved slots, a snapshot template and a validated module. Dispatch only requests a worker for eligible, authorized attempts. Each execution has a new store and fuel budget. An explicit check command can also validate a program without executing it. Neither a grant nor an evidence report enters the shared cache.
+
+Analysis translates the prepared typed expressions into quantifier-free linear integer arithmetic with Boolean definitions. Fresh symbols represent facts and beliefs. Bounds constrain integers to the Noesis domain. Baseline input slots map by name and type. The translator defines acceptance as the conjunction of the guard and each check. It queries the common domain, candidate reachability, both set differences, accepted violations and individual check redundancy. Every satisfying assignment is bound and evaluated against its query, including assumptions. Comparisons replay both programs. The solver receives generated expressions over local pipes. It has no ledger operation or model adapter.
+
+Each analysis starts one trusted `z3` from PATH. Up to eight solver sessions can run per process. Each uses a 256 MB Z3 memory limit, a 1,500 ms per-query timeout, a 256 KiB response budget and a five-second watchdog that terminates the solver, including any processes it started, and reaps it. Missing tools, invalid responses, timeouts and replay disagreements produce `unresolved`. The UI can discard obsolete responses while the previous local query finishes. The SDK call is synchronous. The HTTP and native hosts run analysis off the async executor without locking the ledger. The provided container does not include Z3.

@@ -1,0 +1,148 @@
+dialog.analysis {
+  --ink: var(--blue, var(--porcelain));
+  --edge: var(--line, var(--border-strong));
+  --shade: var(--hover-fill, #f6f7fb);
+  width: 740px;
+  max-width: 96vw;
+  max-height: 90vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: clamp(14px, 3vw, 26px);
+  font:
+    13px / 1.5 Inter,
+    system-ui,
+    sans-serif;
+}
+.analysis h2 {
+  font-size: 20px;
+  font-weight: 650;
+  margin: 0;
+}
+.analysis p {
+  color: var(--text-soft, var(--muted));
+  margin: 6px 0;
+}
+.analysis .analysis-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0;
+}
+.analysis button,
+.analysis input {
+  float: none;
+  font: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  color: inherit;
+  background: var(--shade);
+  padding: 6px 10px;
+}
+.analysis button {
+  font-weight: 550;
+  cursor: pointer;
+}
+.analysis input {
+  min-width: 0;
+  flex: 1 1 130px;
+}
+.analysis input:nth-child(2) {
+  font-family: monospace;
+  flex: 2 1 220px;
+}
+.analysis button:hover {
+  border-color: var(--ink);
+}
+.analysis button.analysis-primary {
+  background: var(--blue, var(--porcelain));
+  color: var(--on-accent, white);
+}
+.analysis button:disabled {
+  opacity: 0.6;
+}
+.analysis :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.analysis .analysis-sources {
+  border-block: 1px solid var(--edge);
+  margin: 16px 0;
+  padding-bottom: 8px;
+}
+.analysis .analysis-sources .analysis-row .analysis-row {
+  margin: 0;
+  gap: 20px;
+}
+.analysis details {
+  min-width: 0;
+}
+.analysis summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 600;
+}
+.analysis pre {
+  max-height: 180px;
+  white-space: pre-wrap;
+  background: var(--shade);
+  padding: 10px;
+}
+.analysis [role="status"] {
+  flex: 1 1 160px;
+  font-weight: 600;
+  color: var(--ink);
+  scroll-margin: 8px;
+}
+.analysis .analysis-case {
+  background: var(--shade);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  margin-top: 12px;
+  padding: 14px;
+}
+.analysis .analysis-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin: 10px 0;
+}
+.analysis .analysis-traces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.analysis .analysis-trace {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+}
+.analysis .predicate {
+  color: var(--text-soft, var(--muted));
+  grid-column: 1 / -1;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 5px;
+}
+.analysis .accept {
+  color: var(--ok, #046a49);
+}
+.analysis .reject {
+  color: var(--warn, #a04413);
+}
+.analysis .changed-value {
+  font-weight: 700;
+  color: var(--ink);
+}
+.analysis .analysis-row.analysis-heading {
+  position: sticky;
+  top: calc(-1 * clamp(14px, 3vw, 26px));
+  margin-top: calc(-1 * clamp(14px, 3vw, 26px));
+  padding-block: 12px;
+  border-bottom: 1px solid var(--edge);
+  background: inherit;
+}
+.analysis {
+  scroll-padding-block-start: 68px;
+}

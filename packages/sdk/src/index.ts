@@ -1,5 +1,7 @@
 import { createRequire } from "node:module";
 import type {
+  AnalysisRequest,
+  AnalysisResult,
   Attempt,
   Comparison,
   Decision,
@@ -54,6 +56,7 @@ export const parse = (source: string) => transport<Program>(() => JSON.parse(nat
 export const bind = (program: Program, evidence: Evidence) =>
   invoke<Evidence>("bind", { program, evidence });
 export const plan = (source: string, evidence: Evidence) => invoke<Plan>("plan", { source, evidence });
+export const analyze = (request: AnalysisRequest) => invoke<AnalysisResult>("analyze", request);
 export const compare = (a: Decision, b: Decision) => invoke<Comparison>("compare", [a, b]);
 export const verify = (record: unknown) => invoke<Validation>("verify", record);
 export const compileWasm = (program: Program) =>

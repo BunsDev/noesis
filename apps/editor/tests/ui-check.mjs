@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from '@playwright/test';
+import { solver } from '../../../tests/solver.ts';
 
 const editor = new URL('../', import.meta.url).pathname;
 const scratch = mkdtempSync(join(tmpdir(), 'noesis-editor-check-'));
@@ -318,6 +319,15 @@ try {
   equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight), false, 'nothing overflows at the minimum size');
   ok((await box('#run-button')).r <= 980 - 5, 'the primary action stays inside the card');
   await shot('12-minimum');
+  const resize = await box('#sidebar-resize');
+  await page.mouse.move(resize.x + 5, 400);
+  await page.mouse.down();
+  await page.mouse.move(420, 400);
+  await page.mouse.up();
+  ok((await box('#run-button')).r <= 980 - 5, 'grant still fits with a wide sidebar');
+  await page.mouse.down();
+  await page.mouse.move(276, 400);
+  await page.mouse.up();
   await page.setViewportSize({ width: 1280, height: 800 });
 
   // 21. A pairing chosen in the toolbar survives moving between files.
@@ -432,6 +442,44 @@ try {
   await palette('Export the open file');
   await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('patch.noe'));
   equal(readFileSync(join(exportsDir, 'patch.noe'), 'utf8'), source, 'the file is written as it is in the editor');
+
+  // 27. Compare a pinned rule to an edit and replay a real solver witness.
+  await openFile('continuity.noe');
+  const continuity = await page.inputValue('#code-editor');
+  const countBefore = (await ask('history')).ok.length;
+  const dialog = page.getByRole('dialog', { name: 'Analyze program' });
+  const action = name => dialog.getByRole('button', {name, exact: true}).click();
+  await palette('Analyze draft');
+  await action('Pin baseline');
+  await page.keyboard.press('Escape');
+  const changed = continuity.replace('hasReply and not withdrawn', 'hasReply or not withdrawn');
+  await page.fill('#code-editor', changed);
+  await page.click('#analyze-button');
+  await action('Add invariant');
+  await page.getByLabel('invariant name').fill('Withdrawn replies never pass');
+  await page.getByLabel('invariant rule').fill('not withdrawn');
+  await page.keyboard.press('Meta+Enter');
+  await action('Run analysis');
+  if (solver) {
+    await dialog.getByText('Wider acceptance').waitFor();
+    await dialog.getByText('violated').waitFor();
+    const violation = dialog.locator('.analysis-case').filter({hasText:'Violation ·'});
+    ok((await violation.innerText()).includes('withdrawn = true'), 'a withdrawn reply can pass');
+    await shot('13-analysis');
+    await violation.getByRole('button',{name:'Load candidate draft'}).click();
+    await settle();
+    equal((await ask('history')).ok.length, countBefore, 'analysis and modal keyboard actions do not record');
+    equal(await text('#titlebar-context'), 'witness.json');
+    equal(JSON.parse(await page.inputValue('#code-editor')).facts.withdrawn, true);
+    await page.click('#run-button');
+    await page.waitForFunction(() => document.querySelector('#run-status').textContent.includes('Passed'));
+    equal((await ask('history')).ok.length, countBefore + 1, 'explicit grant records once');
+    await openFile('continuity.noe');
+    equal(await page.inputValue('#code-editor'), changed, 'candidate edits are preserved in the source file');
+  } else {
+    await dialog.getByText(/Unresolved/).waitFor();
+    equal((await ask('history')).ok.length, countBefore);
+  }
 
   equal(problems.length, 0, problems.join('\n'));
   console.log(`${checks} interface checks passed against the engine.`);
