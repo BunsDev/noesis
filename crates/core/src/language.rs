@@ -469,9 +469,7 @@ pub fn parse(source: &str) -> Result<Program> {
 }
 
 pub(crate) fn valid_title(s: &str) -> bool {
-    !s.trim().is_empty()
-        && s.encode_utf16().count() <= 120
-        && !s.chars().any(unprintable)
+    !s.trim().is_empty() && s.encode_utf16().count() <= 120 && !s.chars().any(unprintable)
 }
 
 fn unprintable(c: char) -> bool {
