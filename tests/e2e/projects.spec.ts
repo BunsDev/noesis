@@ -337,20 +337,19 @@ test("Open prompts cannot change a project while it is being saved", async ({ pa
   const message = root.locator(".pj-message");
   const saved = root.locator(".pj-saved");
   // Hold validation, which every save waits for, until the test lets go.
+  // One route stays for the whole test. A `times` limit would turn interception
+  // off while the next request is on its way, which can lose that request.
+  let gate = Promise.resolve();
   let release = () => {};
-  const hold = async () => {
-    const gate = new Promise<void>((resolve) => {
+  const hold = () => {
+    gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    await page.route(
-      "**/api/projectValidate",
-      async (route) => {
-        await gate;
-        await route.continue();
-      },
-      { times: 1 },
-    );
   };
+  await page.route("**/api/projectValidate", async (route) => {
+    await gate;
+    await route.continue();
+  });
   try {
     await page.goto(origin);
     await page.getByRole("button", { name: "Projects" }).click();
@@ -370,7 +369,7 @@ test("Open prompts cannot change a project while it is being saved", async ({ pa
     await expect(saved).toHaveText("Unsaved");
     await click("Replace baseline");
     await expect(message.getByRole("button", { name: "Confirm" })).toBeVisible();
-    await hold();
+    hold();
     await click("Save project");
     await expect(root).toHaveAttribute("aria-busy", "true");
     await expect(message.getByRole("button")).toHaveCount(0);
@@ -383,7 +382,7 @@ test("Open prompts cannot change a project while it is being saved", async ({ pa
     await click("Clean build");
     await click("Delete case");
     await expect(message.getByRole("button", { name: "Confirm" })).toBeVisible();
-    await hold();
+    hold();
     await click("Save case");
     await expect(root).toHaveAttribute("aria-busy", "true");
     await expect(message.getByRole("button")).toHaveCount(0);
@@ -399,6 +398,48 @@ test("Open prompts cannot change a project while it is being saved", async ({ pa
     await expect(root.getByRole("button", { name: "Renamed review", exact: true })).toBeVisible();
   } finally {
     release();
+    await close();
+  }
+});
+
+test("A save is announced only after its recovery copy is gone", async ({ page }) => {
+  const { origin, close } = await studio(profile);
+  const root = page.locator("dialog.projects");
+  const click = (name: string) =>
+    root.getByRole("button", { name, exact: true }).click({ timeout: 8000 });
+  // Keep the transaction that deletes a recovery copy open until the test lets go.
+  await page.addInitScript(() => {
+    const remove = IDBObjectStore.prototype.delete;
+    IDBObjectStore.prototype.delete = function (key) {
+      const wait = () => {
+        if (!("released" in window)) this.count().onsuccess = wait;
+      };
+      const request = remove.call(this, key);
+      request.addEventListener("success", () => {
+        document.documentElement.dataset.removing = "yes";
+        wait();
+      });
+      return request;
+    };
+  });
+  try {
+    await page.goto(origin);
+    await page.getByRole("button", { name: "Projects" }).click();
+    await click("Open example");
+    await click("Save project");
+    await click("Save file");
+    await expect(page.locator("html")).toHaveAttribute("data-removing", "yes");
+    await expect(root).toHaveAttribute("aria-busy", "true");
+    await expect(root.locator(".pj-message")).not.toContainText("Saved");
+    await page.evaluate(() => Object.assign(window, { released: true }));
+    await expect(root.locator(".pj-message")).toContainText("Saved Decision-lab.noesis.json");
+
+    // Leaving as soon as the save is announced leaves nothing to recover.
+    await page.reload();
+    await page.getByRole("button", { name: "Projects" }).click();
+    await expect(root.getByRole("button", { name: "Decision-lab.noesis.json" })).toBeVisible();
+    await expect(root.getByRole("button", { name: /^Recover/ })).toHaveCount(0);
+  } finally {
     await close();
   }
 });

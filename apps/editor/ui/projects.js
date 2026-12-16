@@ -398,13 +398,16 @@ export function createProjects(call, download) {
         }
         state.dirty = false;
         clearTimeout(backupTimer);
-        renderBar();
-        notify("Saved " + result.file);
+        // Clear the recovery copy first. Closing the window once the save is
+        // announced must not leave a copy of saved work behind.
+        let outcome = "Saved " + result.file;
         try {
           await files.forget(state.id);
         } catch {
-          notify("Project saved. Recovery copy may still exist.");
+          outcome = "Project saved. Recovery copy may still exist.";
         }
+        renderBar();
+        notify(outcome);
       });
     if (!as && state.file) return write(state.file);
     const name = input("File name", stem(state.project.name) + (as ? "-copy" : ""), () => {});
