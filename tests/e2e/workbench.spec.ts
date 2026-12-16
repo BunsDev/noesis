@@ -124,19 +124,20 @@ test("recover a lost HTTP response without dispatching twice", async ({ page }) 
   const db = new Ledger(path);
   try {
     await page.goto(origin);
-    await page.route(
-      "**/api/run",
-      async (route) => {
-        const result = await route.fetch();
-        expect(result.status()).toBe(200);
-        await route.abort("failed");
-      },
-      { times: 1 },
-    );
+    // Keep the route for the whole test. Playwright turns interception off when a
+    // `times` limit is reached, which can lose the history request that follows.
+    let sent = 0;
+    await page.route("**/api/run", async (route) => {
+      sent++;
+      const result = await route.fetch();
+      expect(result.status()).toBe(200);
+      await route.abort("failed");
+    });
     await page.getByRole("button", { name: "Allow & run" }).click();
     await expect(page.getByRole("alert")).toContainText("Check history for");
     await page.locator("nav button").click();
     await expect(page.getByRole("heading", { name: /passed/i })).toBeVisible();
+    expect(sent).toBe(1);
     expect(db.list()).toHaveLength(1);
     expect(verify(db.get(db.list()[0].id)).verified).toBe(true);
   } finally {
