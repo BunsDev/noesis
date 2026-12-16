@@ -34,7 +34,7 @@ A project is a UTF-8 JSON object. Start with [Decision lab](../examples/decision
 
 ## Version 1
 
-Unknown fields, unsupported versions, invalid programs, ill-typed evidence and invalid expectations produce diagnostics. Omit optional fields when absent. Use unique object keys. The desktop project file limit is 32 MiB.
+Unknown fields, unsupported versions, invalid programs, ill-typed evidence and invalid expectations produce diagnostics. Omit optional fields when absent. Use unique object keys. The CLI, the HTTP API and the desktop library refuse a file that repeats one, because most JSON parsers would silently keep only the last value. **Import JSON** and the Node SDK receive already parsed values, where the last one has won. The desktop project file limit is 32 MiB.
 
 | Object | Required fields | Optional fields |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Unknown fields, unsupported versions, invalid programs, ill-typed evidence and i
 | Predicate | `name`, `rule` string | None |
 | Origin | `kind`, `source`, `evidenceHash`, `contextHash` | `baseline`, `policy`, `property` invariant name |
 
-Names and capture kinds are printable, nonblank labels of at most 120 UTF-16 code units. Program names are unique per project, case names per program and predicate names per policy. Matching uses the exact string, including case. A project can hold up to 10,000 cases across all programs. An empty suite is allowed during authoring.
+Names and capture kinds are printable, nonblank labels of at most 120 UTF-16 code units. Program names are unique per project, case names per program and predicate names per policy. Matching uses the exact string, including case. A project can hold up to 10,000 cases across all programs. A test report repeats the observed beliefs and checks of every case, so a suite with thousands of cases and long labels can produce a report far larger than its project. The desktop refuses to export a report above 128 MiB. Use `--filter` or `--program` to narrow it. An empty suite is allowed during authoring.
 
 Each source uses the [Noesis language](LANGUAGE.md). The optional baseline must declare exactly the same input names and types, in any order. A report supplies every declared input once as a boolean or nonnegative integer in the inclusive range 0..2147483647. Its revision starts with an ASCII letter or digit and can contain up to 80 ASCII letters, digits, periods, underscores, slashes or hyphens in total. The policy allows up to 16 assumptions and 16 invariants over input facts. See [formal analysis](ANALYSIS.md) for domains and solver requirements.
 

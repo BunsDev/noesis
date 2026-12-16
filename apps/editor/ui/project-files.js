@@ -15,7 +15,11 @@ function database() {
 export function projectFiles(call, download) {
   let db;
   async function transaction(name, operation) {
-    db ??= database();
+    // Retry a failed open next time instead of remembering the failure.
+    db ??= database().catch((e) => {
+      db = undefined;
+      throw e;
+    });
     const connection = await db;
     return new Promise((resolve, reject) => {
       const tx = connection.transaction(name, "readwrite");

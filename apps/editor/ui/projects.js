@@ -98,6 +98,7 @@ export function createProjects(call, download) {
     selected;
   let revision = 0,
     operation = 0,
+    edits = 0,
     timer,
     later,
     backupTimer,
@@ -129,11 +130,13 @@ export function createProjects(call, download) {
       });
   }
   function changed(project = true) {
+    edits++;
     state.dirty = true;
     saved.textContent = "Unsaved";
     clearTimeout(backupTimer);
     backupTimer = setTimeout(backup, 180);
     if (project) {
+      if (state.edit) state.edit.clean = false;
       notify("");
       refresh();
     }
@@ -141,6 +144,9 @@ export function createProjects(call, download) {
   async function guarded(task) {
     if (pending) return;
     pending = true;
+    // The message area stays live for announcements, so withdraw any open
+    // prompt. Confirming one mid-task would edit the project being written.
+    if (alert.childElementCount) notify("");
     root.setAttribute("aria-busy", "true");
     bar.inert = body.inert = true;
     try {
@@ -349,9 +355,15 @@ export function createProjects(call, download) {
           throw Error("Use a file name of 1–80 letters, numbers, spaces, dots, _ or -.");
         const request = { project: state.project, file };
         if (!as && state.file) request.revision = state.revision;
+        const written = edits;
         const result = await files.save(request);
         state.file = result.file;
         state.revision = result.revision;
+        if (edits !== written) {
+          renderBar();
+          notify("Saved " + result.file + ". Later edits are still unsaved.");
+          return;
+        }
         state.dirty = false;
         clearTimeout(backupTimer);
         renderBar();
@@ -454,7 +466,7 @@ export function createProjects(call, download) {
           busyText = "";
           render();
         },
-        "pj-entry",
+        "pj-entry pj-program",
       );
       choice.setAttribute("aria-current", String(p === program));
       explorer.append(choice);
@@ -508,9 +520,11 @@ export function createProjects(call, download) {
   function renderProgram() {
     const rename = input("Program name", program.name, (v) => {
       program.name = v;
+      // Rebuilding the explorer on blur would swallow the click that caused it.
+      const entry = explorer.querySelectorAll(".pj-program")[state.index];
+      if (entry) entry.textContent = v || "Untitled";
       changed();
     });
-    rename.onchange = renderExplorer;
     const source = input(
       "Program source",
       program.source,
@@ -860,6 +874,7 @@ export function createProjects(call, download) {
     state.edit = {
       index,
       kind,
+      clean: !state.dirty,
       property: kind === "violation" ? t.name : undefined,
       name: t.expect ? t.name : "",
       outcome: expect.outcome ?? "",
@@ -910,6 +925,8 @@ export function createProjects(call, download) {
               programs: [{ name: program.name, source: program.source, cases: [item] }],
             },
           });
+          if (old && program.cases[draft.index] !== old)
+            throw Error("This case changed while it was being checked. Open it again.");
           if (old) program.cases[draft.index] = item;
           else program.cases.push(item);
           replaceProject(project);
@@ -960,7 +977,13 @@ export function createProjects(call, download) {
         btn("Save case", saveCase, "pj-primary"),
         btn("Cancel case", () => {
           delete state.edit;
-          changed(false);
+          if (draft.clean) {
+            // Only the abandoned case form was unsaved.
+            state.dirty = false;
+            clearTimeout(backupTimer);
+            renderBar();
+            files.forget(state.id).catch(() => {});
+          } else changed(false);
           renderPanel();
           renderProgram();
           notify("");

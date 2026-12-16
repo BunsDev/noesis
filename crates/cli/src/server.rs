@@ -7,6 +7,7 @@ use axum::{
 };
 use noesis_core::{
     Diagnostic, Result, ensure,
+    json::parse,
     ledger::Ledger,
     runtime::{compare, plan, run, source, verify},
 };
@@ -16,7 +17,7 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use tokio::{net::TcpListener, time::timeout};
+use tokio::{net::TcpListener, sync::Semaphore, time::timeout};
 use uuid::Uuid;
 
 #[derive(Clone)]
@@ -25,7 +26,10 @@ struct Studio {
     token: String,
     db: Arc<Mutex<Ledger>>,
     assets: PathBuf,
+    large: Arc<Semaphore>,
 }
+/// A parsed project can need many times the memory of its JSON text.
+const LARGE: usize = 1024 * 1024;
 #[tokio::main(worker_threads = 2)]
 pub async fn serve(db: Ledger, port: u16) -> super::Result<()> {
     let assets = std::env::var_os("NOESIS_ASSETS")
@@ -49,6 +53,7 @@ pub async fn serve(db: Ledger, port: u16) -> super::Result<()> {
         ),
         db: Arc::new(Mutex::new(db)),
         assets,
+        large: Arc::new(Semaphore::new(2)),
     };
     let app = Router::new().fallback(route).with_state(state);
     println!("Noesis workbench  http://{host}");
@@ -121,6 +126,7 @@ async fn handle(state: Studio, req: Request) -> Response {
     let authoring = path
         .strip_prefix("/api/")
         .is_some_and(|op| noesis_core::authoring::supports(op) && op != "projectExample");
+    let mut permit = None;
     let body = if req.method() == Method::POST
         && (authoring || matches!(path.as_str(), "/api/preview" | "/api/run" | "/api/analyze"))
     {
@@ -140,6 +146,14 @@ async fn handle(state: Studio, req: Request) -> Response {
         } else {
             96
         };
+        // Large projects wait for a turn before their body is buffered. A body
+        // of unknown length counts as large.
+        let size = h
+            .get(header::CONTENT_LENGTH)
+            .and_then(|v| v.to_str().ok()?.parse().ok());
+        if size.is_none_or(|n: usize| n > LARGE) {
+            permit = state.large.clone().acquire_owned().await.ok();
+        }
         let bytes = match timeout(
             Duration::from_secs(10),
             to_bytes(req.into_body(), kib * 1024),
@@ -175,8 +189,18 @@ async fn handle(state: Studio, req: Request) -> Response {
     let guard = Cancel(Arc::default());
     let cancel = guard.0.clone();
     tokio::task::spawn_blocking(move || {
+        // Held until the work ends, even if the client has gone.
+        let _permit = permit;
         let body = match body {
             None => Value::Null,
+            // Run and preview keep the parser that 0.1 clients rely on.
+            Some(bytes) if authoring || path == "/api/analyze" => match parse(&bytes) {
+                Ok(v) if v.is_object() => v,
+                Err(e) if e.message.starts_with("Duplicate") => {
+                    return error(StatusCode::BAD_REQUEST, &e.message);
+                }
+                _ => return error(StatusCode::BAD_REQUEST, "Invalid request body"),
+            },
             Some(bytes) => match serde_json::from_slice::<Value>(&bytes) {
                 Ok(v) if v.is_object() => v,
                 _ => return error(StatusCode::BAD_REQUEST, "Invalid request body"),

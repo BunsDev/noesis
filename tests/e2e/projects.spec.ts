@@ -328,3 +328,77 @@ test("Renamed checks can be repaired one case at a time without saving an invali
     await close();
   }
 });
+
+test("Open prompts cannot change a project while it is being saved", async ({ page }) => {
+  const { origin, close } = await studio(profile);
+  const root = page.locator("dialog.projects");
+  const click = (name: string) =>
+    root.getByRole("button", { name, exact: true }).click({ timeout: 8000 });
+  const message = root.locator(".pj-message");
+  const saved = root.locator(".pj-saved");
+  // Hold validation, which every save waits for, until the test lets go.
+  let release = () => {};
+  const hold = async () => {
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(
+      "**/api/projectValidate",
+      async (route) => {
+        await gate;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+  };
+  try {
+    await page.goto(origin);
+    await page.getByRole("button", { name: "Projects" }).click();
+    await click("Open example");
+    await click("Save project");
+    await click("Save file");
+    await expect(saved).toHaveText("Decision-lab.noesis.json");
+
+    // Looking at a case is not an edit.
+    await click("Clean build");
+    await click("Cancel case");
+    await expect(saved).toHaveText("Decision-lab.noesis.json");
+
+    const source = root.getByLabel("Program source");
+    const original = await source.inputValue();
+    await source.fill(original.replace("flaky == 0", "flaky <= 1"));
+    await expect(saved).toHaveText("Unsaved");
+    await click("Replace baseline");
+    await expect(message.getByRole("button", { name: "Confirm" })).toBeVisible();
+    await hold();
+    await click("Save project");
+    await expect(root).toHaveAttribute("aria-busy", "true");
+    await expect(message.getByRole("button")).toHaveCount(0);
+    release();
+    await expect(message).toContainText("Saved Decision-lab.noesis.json");
+    await expect(root.locator("details").filter({ hasText: "Pinned baseline" })).not.toContainText(
+      "flaky <= 1",
+    );
+
+    await click("Clean build");
+    await click("Delete case");
+    await expect(message.getByRole("button", { name: "Confirm" })).toBeVisible();
+    await hold();
+    await click("Save case");
+    await expect(root).toHaveAttribute("aria-busy", "true");
+    await expect(message.getByRole("button")).toHaveCount(0);
+    release();
+    await expect(message).toContainText("Case saved in this draft");
+    await expect(root.getByText("2 cases", { exact: true })).toBeVisible();
+    await expect(root.getByRole("button", { name: "Impossible count", exact: true })).toBeVisible();
+
+    // The click that ends a rename still reaches its button.
+    await root.getByLabel("Program name").fill("Renamed review");
+    await click("New case");
+    await expect(root.getByLabel("Case name")).toBeVisible();
+    await expect(root.getByRole("button", { name: "Renamed review", exact: true })).toBeVisible();
+  } finally {
+    release();
+    await close();
+  }
+});

@@ -1,10 +1,10 @@
 //! Project commands intentionally run before opening any ledger.
 use super::{Args, Result, analysis, print_json, text};
-use noesis_core::{authoring::dispatch, ensure};
+use noesis_core::{authoring::dispatch, ensure, json};
 use serde_json::{Value, json};
 
 fn read(path: &str) -> Result<Value> {
-    Ok(serde_json::from_str(&analysis::read(path, 32768)?)?)
+    Ok(json::parse(analysis::read(path, 32768)?.as_bytes())?)
 }
 
 pub(super) fn command(v: &Args, cmd: &str, args: &[String]) -> Result<u8> {
