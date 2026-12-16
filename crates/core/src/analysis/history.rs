@@ -146,18 +146,19 @@ impl Session<'_> {
         } else {
             "disjoint"
         };
+        let outside = |before: bool, after: bool| !(before && after);
         // Assumptions limit analysis, never the reports a program accepts at run
         // time. Once both revisions share an assumption, a rule weakened outside
         // it would otherwise look equivalent.
         gained |= self.query(
             "(and (not (and prior current)) newpass (not oldpass))",
             json!({"kind":"widenedOutside"}),
-            |x, y, a, b| !(a && b) && !x.accepted() && y.accepted(),
+            |x, y, a, b| !x.accepted() && y.accepted() && outside(a, b),
         )?;
         lost |= self.query(
             "(and (not (and prior current)) oldpass (not newpass))",
             json!({"kind":"narrowedOutside"}),
-            |x, y, a, b| !(a && b) && x.accepted() && !y.accepted(),
+            |x, y, a, b| x.accepted() && !y.accepted() && outside(a, b),
         )?;
         let reachable = self.query("(and prior newpass)", Value::Null, |_, y, a, _| {
             a && y.accepted()
