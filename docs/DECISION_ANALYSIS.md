@@ -2,6 +2,7 @@
 
 For the implemented candidate, see [program analysis](ANALYSIS.md), [benchmarks](PERFORMANCE.md) and the [qualification handoff](ANALYSIS_HANDOFF.md).
 
+
 Engineering notes from 2026-12-15 at `22486ff4cc010e3708c690d85b7da92a2a749424c4956b8ec27d0dde8ce34ad8`. The measurements and replay examples describe existing behavior. Prepared programs, semantic diff, constraints and invariants below are proposals. See the [overnight implementation brief](#overnight-implementation-brief) for acceptance criteria.
 
 ## Where the time goes
