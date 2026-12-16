@@ -10,45 +10,85 @@ pub fn sha(bytes: impl AsRef<[u8]>) -> String {
 
 // JSON.stringify enumerates array-index keys first, then names in insertion order.
 // Schema-valid evidence uses only named properties and finite i32 numbers.
-pub fn canonical(value: &Value) -> String {
-    fn write(v: &Value, out: &mut String) {
-        match v {
-            Value::Object(m) => {
-                out.push('{');
-                let mut entries: Vec<_> = m.iter().collect();
-                entries.sort_by_key(|(k, _)| {
-                    k.parse::<u32>()
-                        .ok()
-                        .filter(|n| n.to_string() == **k)
-                        .unwrap_or(u32::MAX)
-                });
-                for (i, (key, value)) in entries.into_iter().enumerate() {
-                    if i > 0 {
-                        out.push(',')
-                    }
-                    out.push_str(&serde_json::to_string(key).unwrap());
-                    out.push(':');
-                    write(value, out);
-                }
-                out.push('}');
+fn write_object<'a>(
+    entries: impl Iterator<Item = (&'a String, &'a Value)> + Clone,
+    out: &mut Vec<u8>,
+) {
+    fn index(k: &str) -> u32 {
+        if k.starts_with('0') && k.len() > 1
+            || !k.as_bytes().first().is_some_and(u8::is_ascii_digit)
+        {
+            return u32::MAX;
+        }
+        k.parse().unwrap_or(u32::MAX)
+    }
+    fn fields<'a>(entries: impl Iterator<Item = (&'a String, &'a Value)>, out: &mut Vec<u8>) {
+        for (i, (key, v)) in entries.enumerate() {
+            if i > 0 {
+                out.push(b',');
             }
-            Value::Array(a) => {
-                out.push('[');
-                for (i, item) in a.iter().enumerate() {
-                    if i > 0 {
-                        out.push(',')
-                    }
-                    write(item, out);
-                }
-                out.push(']');
-            }
-            Value::Number(n) => out.push_str(ryu_js::Buffer::new().format(n.as_f64().unwrap())),
-            _ => out.push_str(&v.to_string()),
+            serde_json::to_writer(&mut *out, key).unwrap();
+            out.push(b':');
+            write(v, out);
         }
     }
-    let mut out = String::new();
+    out.push(b'{');
+    if entries.clone().any(|(k, _)| index(k) != u32::MAX) {
+        let mut sorted: Vec<_> = entries.collect();
+        sorted.sort_by_key(|(k, _)| index(k));
+        fields(sorted.into_iter(), out);
+    } else {
+        fields(entries, out);
+    }
+    out.push(b'}');
+}
+fn write(v: &Value, out: &mut Vec<u8>) {
+    match v {
+        Value::Object(m) => write_object(m.iter(), out),
+        Value::Array(a) => {
+            out.push(b'[');
+            for (i, item) in a.iter().enumerate() {
+                if i > 0 {
+                    out.push(b',');
+                }
+                write(item, out);
+            }
+            out.push(b']');
+        }
+        Value::Number(n) => {
+            out.extend_from_slice(ryu_js::Buffer::new().format(n.as_f64().unwrap()).as_bytes())
+        }
+        _ => serde_json::to_writer(out, v).unwrap(),
+    }
+}
+
+pub fn canonical(value: &Value) -> String {
+    let mut out = Vec::with_capacity(256);
     write(value, &mut out);
-    out
+    String::from_utf8(out).unwrap()
+}
+
+pub(crate) fn attempt_digest(record: &Value) -> String {
+    let mut out = Vec::with_capacity(2048);
+    write_object(
+        record
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter(|(k, _)| !matches!(k.as_str(), "receipt" | "attemptHash" | "receiptHash")),
+        &mut out,
+    );
+    sha(out)
+}
+
+pub(crate) fn receipt_digest(hash: &str, receipt: &Value) -> String {
+    let mut out = Vec::with_capacity(512);
+    out.push(b'[');
+    serde_json::to_writer(&mut out, hash).unwrap();
+    out.push(b',');
+    write(receipt, &mut out);
+    out.push(b']');
+    sha(out)
 }
 pub fn digest(v: &Value) -> String {
     sha(canonical(v))
@@ -116,23 +156,30 @@ impl Ledger {
     }
     // Each INSERT commits independently. Never hold a transaction across execution.
     pub fn begin(&self, a: &Value) -> Result<bool> {
+        Ok(self.reserve(a)?.is_some())
+    }
+    pub(crate) fn reserve(&self, a: &Value) -> Result<Option<String>> {
         let body = canonical(a);
         let id = a["id"].as_str().unwrap_or_default();
         ensure(valid_id(id), "Invalid attempt ID")?;
-        Ok(self.0.execute(
-            "INSERT INTO attempts(id,body,hash) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING",
-            params![id, body, sha(&body)],
-        )? == 1)
+        let hash = sha(&body);
+        let inserted = self
+            .0
+            .prepare_cached(
+                "INSERT INTO attempts(id,body,hash) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING",
+            )?
+            .execute(params![id, body, hash])?;
+        Ok((inserted == 1).then_some(hash))
     }
+
     pub fn finish(&self, a: &Value, r: &Value) -> Result<()> {
-        self.0.execute(
-            "INSERT INTO receipts(id,body,hash) VALUES (?,?,?)",
-            params![
-                a["id"].as_str(),
-                canonical(r),
-                digest(&json!([digest(a), r]))
-            ],
-        )?;
+        self.finish_reserved(a["id"].as_str(), &digest(a), r)
+    }
+
+    pub(crate) fn finish_reserved(&self, id: Option<&str>, hash: &str, r: &Value) -> Result<()> {
+        self.0
+            .prepare_cached("INSERT INTO receipts(id,body,hash) VALUES (?,?,?)")?
+            .execute(params![id, canonical(r), receipt_digest(hash, r)])?;
         Ok(())
     }
     pub fn get(&self, id: &str) -> Result<Option<Value>> {
@@ -213,7 +260,7 @@ fn checked_receipt(body: &str, hash: &str, expected: Option<String>) -> Result<V
     let r: Value = serde_json::from_str(body)
         .map_err(|_| Diagnostic::new("storage", "Invalid receipt JSON"))?;
     ensure(
-        expected == Some(digest(&json!([hash, r]))),
+        expected == Some(receipt_digest(hash, &r)),
         "Receipt integrity check failed",
     )?;
     Ok(r)
