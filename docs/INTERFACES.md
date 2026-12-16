@@ -2,7 +2,7 @@
 
 Start studio from a built checkout. Only the printed IPv4 loopback host and port are accepted. The server serves the Vite index at /, JavaScript at /app.js and CSS at /style.css with no-store caching and a same-origin content policy. The default asset path points to the build checkout. Set NOESIS_ASSETS to a trusted directory containing those three artifacts if moving the executable.
 
-Read the noesis-session meta tag from the index. All API requests need its current value in X-Noesis. Send the exact printed Origin for POST requests and Content-Type application/json. Bodies are JSON objects up to 96 KiB (1 MiB for analysis and 40 MiB for the project, generate and explain endpoints) with a ten-second body timeout. Requests identifying a different origin, a foreign host or cross-site fetch context are refused. There is no multiuser authentication. The local header changes on restart.
+Read the noesis-session meta tag from the index. All API requests need its current value in X-Noesis. Send the exact printed Origin for POST requests and Content-Type application/json. Bodies are JSON objects up to 96 KiB (1 MiB for analysis and 40 MiB for the project, generate and explain endpoints, 72 MiB for historical review and capture) with a ten-second body timeout. Requests identifying a different origin, a foreign host or cross-site fetch context are refused. There is no multiuser authentication. The local header changes on restart.
 
 | Method | Path | Contract |
 | --- | --- | --- |
@@ -11,6 +11,9 @@ Read the noesis-session meta tag from the index. All API requests need its curre
 | GET | /api/runs/ID | Full record, comparison with parent or null, and consistency validation |
 | POST | /api/preview | Supply source and evidence. Returns a Snapshot. Add includeProposal true for a Preview with the Rust rule proposal. No writes. |
 | POST | /api/analyze | Compare source with an optional baseline and check an optional versioned policy. Returns an AnalysisResult without a ledger write. |
+| POST | /api/historyExample | Send `{}` for a pair containing Decision lab and its weakened revision |
+| POST | /api/historicalReview | [Compare snapshots](HISTORY.md) using `previous`, `project` and optional `acknowledgement` |
+| POST | /api/historicalCapture | Add a case to a copy of the candidate using both snapshots, `comparisonHash`, `program`, `name`, `evidence` and `expect` |
 | GET | /api/projectExample | Decision lab as a portable project |
 | POST | /api/projectValidate, /api/projectTest, /api/projectReview | [Project requests and reports](PROJECT_FORMAT.md) |
 | POST | /api/projectCapture, /api/projectAccept | Return an edited project in memory. The caller chooses where to save it. |

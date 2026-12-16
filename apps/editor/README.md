@@ -1,6 +1,6 @@
 # Noesis Editor
 
-A desktop editor for Noesis programs, evidence reports and decision records. Version 0.3.0.
+A desktop editor for Noesis programs, evidence reports and decision records. Version 0.4.0.
 
 ![The Noesis Editor window: files in the sidebar, a program in the editor, the decision preview below it and the decision path on the right](../../docs/images/editor/window.png)
 
@@ -65,6 +65,19 @@ Open **Projects** in the sidebar or quick actions. **Create project** starts wit
 5. Try **Reply continuity** in Decision lab. Change `hasReply and not withdrawn` to `hasReply or not withdrawn`. Inspect the violation for a withdrawn reply. The persisted case fails even if Z3 is unavailable.
 
 Use **Run program**, **Run suite** or **Run case** for targeted checks. The explorer finds a case by name. Edit its evidence and choose explicit outcomes, eligibility or Boolean maps of beliefs and checks. If renamed checks break several cases, correct them one at a time in the explorer. Save case validates each repair against the current program. Save project validates the whole file. **Discover** can generate new examples and search for the smallest edit to a selected case that lets it pass. A valid alternative may have no proof of minimality. See the [project schema](../../docs/PROJECT_FORMAT.md) and [solver semantics](../../docs/COUNTERFACTUALS.md).
+
+### Compare complete project revisions
+
+Choose **Projects → Compare examples**. Both programs pass the current review. In **History**, compare them with Decision lab to see what the current rules omit. The patch rule now trusts the counts and drops a regression. The reply rule loses an invariant and changes an expected failure to a pass.
+
+1. In **Patch review**, inspect the earlier violation. **Inspect decision paths** shows both executions on the same evidence. **Domain** tells you whether each policy admits that evidence. The earlier report still matters even when a new assumption excludes it.
+2. Choose **Save as regression**, give the case a new name, select **Expect failed** and choose **Save case**. Observe that the current project now fails too.
+3. Choose **Restore program → Confirm** to restore the previous source, policy, pinned baseline and original cases in this draft. Newly named cases survive. If the earlier inputs differ, repair any incompatible cases before saving.
+4. Repeat for **Reply continuity**. Once both repairs pass, choose **Export history** and **Save project**. Keep both input files with the report for reproduction. Close and reopen the candidate, then choose **History → Use Decision lab** to repeat the comparison.
+
+For your own snapshots, open or import the candidate first. Choose **History → From library** to select a saved earlier project or **Import earlier** to select a portable JSON file. The earlier snapshot stays fixed as you edit. Use **Change snapshot** to clear it or load a new copy after external edits. **Review** checks the current project alone. While a comparison is active, the top badge shows the historical result.
+
+If the current project passes and historical differences require a decision, inspect all programs before selecting **Acknowledge changes → Confirm**. This applies only to the exact pair. Edits invalidate it. Export the review to retain the decision. Resolve any current baseline review separately in **Review**. Historical acknowledgement cannot clear failures, missing obligations that cannot be replayed or incomplete analysis.
 
 ### Save, share and recover
 

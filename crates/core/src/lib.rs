@@ -44,6 +44,7 @@ pub mod runtime;
 
 pub mod analysis;
 pub mod authoring;
+pub mod historical;
 pub mod prepared;
 pub mod project;
 mod solver;

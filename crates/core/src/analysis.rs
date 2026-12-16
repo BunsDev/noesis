@@ -11,7 +11,10 @@ use serde_json::{Value, json};
 use std::{collections::HashSet, fmt::Write};
 
 mod explore;
+mod history;
 pub use explore::{explain, generate};
+pub(crate) use history::distinguishes;
+pub use history::historical;
 
 fn fields(v: &Value, context: &str, allowed: &[&str]) -> Result<()> {
     let obj = v

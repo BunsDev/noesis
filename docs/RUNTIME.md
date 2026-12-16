@@ -67,8 +67,8 @@ The CLI posts to http://127.0.0.1:11434/api/generate without a proxy, redirect, 
 The multi-stage Dockerfile builds the static workbench and the native CLI. The default process is a non-root demo with an in-memory ledger. No port is published. Use the native installation for browser work. Image tags float, so pin reviewed digests before relying on reproducibility across dates.
 
 ```sh
-docker build -t noesis-local:0.3 .
-docker run --rm --network none --read-only --cap-drop ALL noesis-local:0.3 demo
+docker build -t noesis-local:0.4 .
+docker run --rm --network none --read-only --cap-drop ALL noesis-local:0.4 demo
 ```
 
 ## Local analysis
@@ -86,3 +86,7 @@ Tests and change reviews share the immutable prepared program cache. Each traver
 Desktop commands use blocking workers for project files and analysis. Studio parses, computes and serializes these responses off its async executor. Dropping a studio review or test signals cancellation between cases and solver calls. An active solver can finish within its own budget. The UI discards results for superseded inputs. SDK calls are synchronous, so move large reviews off a latency-sensitive Node event loop.
 
 The editor writes a same-directory temporary file and syncs its contents. Noesis writers serialize the final revision check and atomic replacement under a lock. Creation refuses existing paths. Opening and replacing require a regular file, and missing or changed files require a reload or a separate copy. On Unix the host also syncs the directory. An unrelated editor that writes in the narrow interval between the revision check and replacement does not participate in this lock. Review external edits before saving. A sync error after replacement requires rechecking the file on disk.
+
+## Historical review
+
+The [historical engine](HISTORY.md) runs current verification first, then replays earlier cases independently of either policy. Each matched program has a separate bounded solver session for [domain and property comparison](HISTORICAL_DOMAIN.md). The engine checks cancellation between cases and solver sessions. Once 30 seconds have elapsed since the start of the operation, it schedules no further historical solver calls and marks outstanding analysis unresolved. A running solve has its own timeout. Validation, concrete replay, serialization and transport also take time. The scheduling limit is not a response deadline. Saving historical evidence checks the pair identity and replays concrete facts locally without launching a solver.

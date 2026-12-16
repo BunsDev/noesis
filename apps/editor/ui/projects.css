@@ -273,3 +273,26 @@ dialog.projects.pj-native {
     padding: 7px;
   }
 }
+.projects .pj-history-result {
+  display: grid;
+  gap: 3px;
+  padding: 10px 14px;
+  background: var(--pj-paper);
+  border-left: 3px solid currentColor;
+  border-radius: 2px 8px 8px 2px;
+}
+.projects .pj-history-result strong {
+  font-size: 16px;
+}
+.projects .pj-review .pj-line details {
+  min-width: 0;
+  max-width: 100%;
+}
+.projects .pj-review .pj-history-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+.projects .pj-history-tabs button {
+  padding-inline: 2px;
+}

@@ -61,6 +61,19 @@ fn load(v: &Value, key: &str) -> Result<Arc<Prepared>> {
     prepare(src).map_err(|e| context(e, key))
 }
 
+mod replay;
+pub use replay::historical_cases;
+
+fn matching_inputs(old: &Program, current: &Program) -> bool {
+    old.inputs.len() == current.inputs.len()
+        && old.inputs.iter().all(|i| {
+            current
+                .inputs
+                .iter()
+                .any(|j| i.name == j.name && i.r#type == j.r#type)
+        })
+}
+
 struct Pair {
     policy: Policy,
     current: Arc<Prepared>,
@@ -76,13 +89,7 @@ fn pair(raw: &Value) -> Result<Pair> {
         .transpose()?;
     if let Some(old) = &baseline {
         ensure(
-            old.inputs.len() == current.inputs.len()
-                && old.inputs.iter().all(|i| {
-                    current
-                        .inputs
-                        .iter()
-                        .any(|j| i.name == j.name && i.r#type == j.r#type)
-                }),
+            matching_inputs(old, &current),
             "Baseline and candidate need matching input names and types",
         )?;
     }
@@ -211,8 +218,7 @@ fn outcome(e: &Evaluation) -> &'static str {
     }
 }
 
-fn case_report(p: &Program, case: &Value, e: &Evaluation, before: Option<&str>) -> Value {
-    let expect = &case["expect"];
+fn differences(p: &Program, expect: &Value, e: &Evaluation) -> Vec<Value> {
     let status = outcome(e);
     let mut differences = Vec::new();
     let mut compare = |field: &str, key: Option<&str>, actual: &Value, line: usize| {
@@ -233,16 +239,41 @@ fn case_report(p: &Program, case: &Value, e: &Evaluation, before: Option<&str>) 
     };
     compare("outcome", None, &json!(status), decision_line);
     compare("eligible", None, &Value::Bool(e.guard), guard_line);
-    let mut actual = json!({"outcome":status,"eligible":e.guard,"beliefs":{},"checks":{}});
+    if let Some(expected) = expect.get("beliefs") {
+        for (b, value) in p.beliefs.iter().zip(&e.values[p.inputs.len()..]) {
+            if expected.get(&b.name).is_some() {
+                compare(
+                    "beliefs",
+                    Some(&b.name),
+                    &json!(value),
+                    b.predicate.rule.line,
+                );
+            }
+        }
+    }
+    if let Some(expected) = expect.get("checks") {
+        for (c, value) in p.checks.iter().zip(&e.checks) {
+            if expected.get(&c.label).is_some() {
+                compare(
+                    "checks",
+                    Some(&c.label),
+                    &Value::Bool(*value),
+                    c.predicate.rule.line,
+                );
+            }
+        }
+    }
+    differences
+}
+
+fn case_report(p: &Program, case: &Value, e: &Evaluation, before: Option<&str>) -> Value {
+    let differences = differences(p, &case["expect"], e);
+    let mut actual = json!({"outcome":outcome(e),"eligible":e.guard,"beliefs":{},"checks":{}});
     for (b, value) in p.beliefs.iter().zip(&e.values[p.inputs.len()..]) {
-        let v = json!(value);
-        compare("beliefs", Some(&b.name), &v, b.predicate.rule.line);
-        actual["beliefs"][&b.name] = v;
+        actual["beliefs"][&b.name] = json!(value);
     }
     for (c, value) in p.checks.iter().zip(&e.checks) {
-        let v = Value::Bool(*value);
-        compare("checks", Some(&c.label), &v, c.predicate.rule.line);
-        actual["checks"][&c.label] = v;
+        actual["checks"][&c.label] = Value::Bool(*value);
     }
     let mut result = json!({"name":case["name"],"passed":differences.is_empty()});
     result["differences"] = Value::Array(differences);
@@ -466,7 +497,13 @@ fn status(r: &Value) -> &'static str {
     if tests.is_empty() { "empty" } else { "passed" }
 }
 
-fn run(suites: &[Suite], req: &Value, review: bool, cancel: &AtomicBool) -> Result<Value> {
+pub(crate) fn review_snapshot(project: &Value, cancel: &AtomicBool) -> Result<Value> {
+    run(project, &json!({}), true, cancel)
+}
+
+fn run(project: &Value, req: &Value, review: bool, cancel: &AtomicBool) -> Result<Value> {
+    check_cancel(cancel)?;
+    let suites = suites(project)?;
     let start = Instant::now();
     let program = req
         .get("program")
@@ -506,7 +543,7 @@ fn run(suites: &[Suite], req: &Value, review: bool, cancel: &AtomicBool) -> Resu
         .into_iter()
         .find(|state| programs.iter().any(|p| p["status"] == *state))
         .unwrap();
-    let mut report = json!({"version":1,"projectHash":digest(&req["project"]),"status":overall,"total":total,"failed":failed});
+    let mut report = json!({"version":1,"projectHash":digest(project),"status":overall,"total":total,"failed":failed});
     if !review {
         report["elapsedUs"] = json!(start.elapsed().as_micros() as u64);
     }
@@ -514,13 +551,18 @@ fn run(suites: &[Suite], req: &Value, review: bool, cancel: &AtomicBool) -> Resu
     Ok(report)
 }
 
-fn validate(project: &Value, cancel: &AtomicBool) -> Result<()> {
+pub(crate) fn validate(project: &Value, cancel: &AtomicBool) -> Result<()> {
+    check_cancel(cancel)?;
     for suite in suites(project)? {
         suite
             .test(false, None, cancel)
             .map_err(|e| context(e, suite.name))?;
     }
     Ok(())
+}
+
+pub(crate) fn change_hash(program: &Value) -> Result<String> {
+    Ok(Suite::load(program, title(program, "name")?)?.change_hash)
 }
 
 fn update(req: &Value, capture: bool, cancel: &AtomicBool) -> Result<Value> {
@@ -598,12 +640,7 @@ pub fn dispatch_with_cancel(op: &str, req: &Value, cancel: &AtomicBool) -> Resul
             validate(&req["project"], cancel)?;
             Ok(json!({"projectHash":digest(&req["project"])}))
         }
-        "projectTest" | "projectReview" => run(
-            &suites(&req["project"])?,
-            req,
-            op == "projectReview",
-            cancel,
-        ),
+        "projectTest" | "projectReview" => run(&req["project"], req, op == "projectReview", cancel),
         _ => update(req, op == "projectCapture", cancel),
     }
 }

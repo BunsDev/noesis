@@ -269,3 +269,97 @@ export interface Explanation {
   changes?: { name: string; from: Scalar; to: Scalar }[];
   distance?: number;
 }
+
+export interface SnapshotPair {
+  previous: Project;
+  project: Project;
+}
+export interface HistoricalCapture extends SnapshotPair {
+  comparisonHash: string;
+  program: string;
+  name: string;
+  evidence: Evidence;
+  expect: Partial<CaseValues> & { outcome: Outcome };
+}
+export interface HistoricalWitness {
+  kind:
+    | "admitted"
+    | "excluded"
+    | "widened"
+    | "narrowed"
+    | "widenedOutside"
+    | "narrowedOutside"
+    | "violation"
+    | "predicateLost"
+    | "predicateGained";
+  name?: string;
+  group?: "assumptions" | "invariants";
+  evidence: Evidence;
+  baseline: AnalysisTrace;
+  candidate: AnalysisTrace;
+  oldDomain: boolean;
+  newDomain: boolean;
+}
+export interface HistoricalAnalysis {
+  status: "complete" | "incompatible" | "contradictory" | "unresolved";
+  reason?: string;
+  domain?: AnalysisResult["comparison"];
+  comparison?: AnalysisResult["comparison"] | "disjoint";
+  /** Acceptance over every declared input, regardless of either policy. */
+  unrestricted?: AnalysisResult["comparison"];
+  historicalInvariants: AnalysisResult["invariants"];
+  predicates: {
+    group: "assumptions" | "invariants";
+    name: string;
+    old?: string;
+    new?: string;
+    change: "added" | "removed" | "weakened" | "strengthened" | "changed" | "equivalent";
+  }[];
+  witnesses: HistoricalWitness[];
+}
+export interface HistoricalReplay {
+  total: number;
+  failed: number;
+  inapplicable: number;
+  changed: number;
+  added: string[];
+  cases: {
+    name: string;
+    change: "removed" | "weakened" | "changed" | "strengthened" | "unchanged";
+    evidenceChanged: boolean;
+    before: Outcome;
+    actual: Outcome | null;
+    status: "passed" | "failed" | "inapplicable";
+    differences: ProgramReport["cases"][number]["differences"];
+    missing: string[];
+    evidence: Evidence;
+    expect: Partial<CaseValues>;
+    currentEvidence?: Evidence;
+    currentExpect?: Partial<CaseValues>;
+  }[];
+}
+export type HistoricalStatus = SuiteStatus | "incompatible";
+export interface HistoricalReport {
+  currentIssues: ReviewReport["programs"];
+  version: 1;
+  previousHash: string;
+  projectHash: string;
+  comparisonHash: string;
+  status: HistoricalStatus;
+  currentStatus: SuiteStatus;
+  acknowledged: boolean;
+  programs: ({ name: string; status: HistoricalStatus } & (
+    | { change: "removed"; reason: string; lostCases: number; lostPolicy: AnalysisPolicy | null }
+    | { change: "added"; currentStatus: SuiteStatus }
+    | {
+        change: "matched";
+        sourceChanged: boolean;
+        baselineChanged: boolean;
+        acceptedChanged: boolean;
+        currentStatus: SuiteStatus;
+        changeHash: string;
+        analysis: HistoricalAnalysis;
+        replay: HistoricalReplay;
+      }
+  ))[];
+}

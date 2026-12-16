@@ -15,7 +15,9 @@ use serde_json::{Value, json};
 use std::{error::Error, fs, process::ExitCode};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-const HELP: &str = "Noesis 0.3 · local decision workbench
+const HELP: &str = "Noesis 0.4 · local decision workbench
+  noesis review-history EARLIER CURRENT [--acknowledge HASH] [--json]
+  noesis capture-history EARLIER CURRENT --program NAME --input CASE.json --comparison-hash HASH
   noesis example-project > project.noesis.json
   noesis test [PROJECT] [--program NAME] [--filter CASE]
   noesis review [PROJECT] [--program NAME]
@@ -68,6 +70,10 @@ struct Args {
     filter: Option<String>,
     #[arg(long)]
     change_hash: Option<String>,
+    #[arg(long)]
+    acknowledge: Option<String>,
+    #[arg(long)]
+    comparison_hash: Option<String>,
     words: Vec<String>,
 }
 macro_rules! example{
@@ -171,6 +177,14 @@ fn command() -> Result<u8> {
         return Ok(0);
     }
     let cmd = cmd.as_str();
+    if matches!(cmd, "review-history" | "capture-history") {
+        return projects::historical(&v, cmd, args);
+    }
+    ensure(
+        v.acknowledge.is_none() && v.comparison_hash.is_none(),
+        "Historical flags require a historical command",
+    )?;
+
     if matches!(
         cmd,
         "test" | "review" | "example-project" | "capture" | "accept" | "generate" | "explain"

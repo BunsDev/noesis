@@ -875,7 +875,7 @@ dependencies = [
 
 [[package]]
 name = "noesis-bindings"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "napi",
  "napi-build",
@@ -886,7 +886,7 @@ dependencies = [
 
 [[package]]
 name = "noesis-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "axum",
  "clap",
@@ -899,7 +899,7 @@ dependencies = [
 
 [[package]]
 name = "noesis-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "chrono",
  "proptest",

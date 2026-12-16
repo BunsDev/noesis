@@ -10,6 +10,8 @@ import type {
   Evidence,
   Explanation,
   Generation,
+  HistoricalCapture,
+  HistoricalReport,
   HistoryRow,
   Plan,
   Program,
@@ -19,6 +21,7 @@ import type {
   Receipt,
   Request,
   ReviewReport,
+  SnapshotPair,
   Validation,
 } from "./contracts.js";
 
@@ -108,3 +111,9 @@ export const generate = (request: Omit<AnalysisRequest, "baseline"> & { covered?
   invoke<Generation>("generate", request);
 export const explain = (request: Omit<AnalysisRequest, "baseline"> & { evidence: Evidence }) =>
   invoke<Explanation>("explain", request);
+
+export const historyExample = () => invoke<SnapshotPair>("historyExample", {});
+export const historicalReview = (request: SnapshotPair & { acknowledgement?: string }) =>
+  invoke<HistoricalReport>("historicalReview", request);
+export const historicalCapture = (request: HistoricalCapture) =>
+  invoke<Project>("historicalCapture", request);

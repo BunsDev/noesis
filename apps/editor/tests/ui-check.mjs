@@ -97,7 +97,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#status-indicator').dataset.state === 'connected');
   equal((await ask('history')).ok.length, 0, 'a preview records nothing');
   equal(await text('#history-count'), '0');
-  equal(await text('#version-label'), 'v0.3.0');
+  equal(await text('#version-label'), 'v0.4.0');
   ok((await page.locator('#code-highlight .syntax-keyword').count()) > 10, 'program keywords are highlighted');
   await shot('01-draft');
 
@@ -556,6 +556,25 @@ try {
   await project.getByRole('button',{name:/Recover My decisions/}).click();
   equal(await sourceBox.inputValue(),'incomplete draft','recover incomplete source after restart');
   equal((await ask('history')).ok.length,projectCount,'no project operation grants or records decisions');
+  // 29. Show the difference between today's green review and earlier obligations.
+  await click('Library');
+  await click('Compare examples');
+  const historical = project.locator('.pj-history-result');
+  await historical.getByText(solver ? 'History · failed' : 'History · unresolved',{exact:true}).waitFor();
+  if(solver) equal(await historical.locator('p').innerText(),'Current project alone · passed');
+  ok((await project.locator('.pj-replay').first().innerText()).includes('Impossible count'),'replays the deleted case');
+  await shot('16-history');
+  await click('Export history');
+  await project.getByText(/Saved to .*history\.json/).waitFor();
+  const compared = JSON.parse(readFileSync(join(exportsDir,'Green-but-weaker.history.json'),'utf8'));
+  equal(compared.status,solver?'failed':'unresolved');
+  equal(compared.programs.length,2);
+  await click('Change snapshot');
+  await click('From library');
+  await click('Cycle.noesis.json');
+  await historical.waitFor();
+  equal(await project.locator('.pj-review summary').filter({hasText:'Program removed'}).count(),1);
+  equal((await ask('history')).ok.length,projectCount,'historical review never records decisions');
   await click('Back to drafts');
 
   equal(problems.length, 0, problems.join('\n'));

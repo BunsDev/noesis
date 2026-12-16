@@ -2,7 +2,7 @@
 
 Noesis is a local language and workbench for bounded decisions. Write a typed rule, supply a report, grant or withhold one assessment, then fork the report to see what changed. A pass describes the supplied evidence. It cannot establish that a build occurred or that a source is trustworthy.
 
-Version 0.3 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is standalone and is not published to a package registry.
+Version 0.4 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is standalone and is not published to a package registry.
 
 ## Get started
 
@@ -18,6 +18,17 @@ npm start
 Open [127.0.0.1:4173](http://127.0.0.1:4173). If busy, use `npm start -- --port 4175`. Demo writes a pass, failed fork and denial to the same working-directory ledger as studio. Use `npm run demo -- --db :memory:` to avoid persisting them.
 
 For development, `npm run dev -- --port 4175` builds the debug CLI and watches the Vite assets. Reload the browser after a web change. Restart for Rust or embedded example changes. Stop with Ctrl+C. Development and production both serve through Rust on the printed loopback origin.
+
+## Find a regression hidden by new expectations
+
+Choose **Projects → Compare examples**. Both edited rules pass their current checks. Compare them with Decision lab to see the deleted test, excluded evidence, changed expectation and lost invariant. Save the evidence with an explicit intended outcome, restore each program and export the passing comparison. See [historical verification](docs/HISTORY.md).
+
+```sh
+target/release/noesis review examples/weakened.noesis.json
+target/release/noesis review-history examples/decision-lab.noesis.json examples/weakened.noesis.json --json
+```
+
+The first command succeeds. The second reports both regressions and exits 1 with Z3 available. Use [the qualification handoff](docs/HISTORY_HANDOFF.md) for reproduction and limits.
 
 ## Keep a mistake from coming back
 
@@ -100,7 +111,7 @@ Verification always prints JSON. A consistent failed decision verifies with exit
 
 ![The Noesis Editor: a program, its decision preview and the decision path in one window](docs/images/editor/window.png)
 
-The Noesis Editor 0.3 lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
+The Noesis Editor 0.4 lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
 
 ```sh
 cargo install tauri-cli --version "^2" --locked
