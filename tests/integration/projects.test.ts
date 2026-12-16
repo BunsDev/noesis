@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -39,7 +40,7 @@ function setup() {
 }
 
 test("project commands require no ledger or solver and fail closed on incomplete reviews", (t) => {
-  const { project, cli, close } = setup();
+  const { project, cli, cwd, save, close } = setup();
   t.after(close);
   assert.deepEqual(cli(0, ["example-project"]), project);
   assert.equal(cli(0, ["test"], "").total, 4);
@@ -48,6 +49,13 @@ test("project commands require no ledger or solver and fail closed on incomplete
   cli(64, ["test", "--allow-assess"]);
   cli(64, ["review", "--model", "none"]);
   cli(64, ["test", "--filter", "no match"]);
+  // A repeated key would otherwise drop the expectation written first.
+  const text = JSON.stringify(project);
+  const repeated = text.replace('"expect":{', '"expect":{"outcome":"skipped"},"expect":{');
+  assert.notEqual(repeated, text);
+  writeFileSync(join(cwd, "project.noesis.json"), repeated);
+  assert.match(cli(64, ["test"]), /Duplicate key "expect"/);
+  save(project);
   const h = projectValidate(project).projectHash;
   assert.equal(projectTest({ project }).projectHash, h);
   assert.throws(() => projectTest({ project, ...{ granted: true } }));
@@ -122,7 +130,50 @@ test("HTTP authoring shares the SDK contract and never exposes desktop project f
   assert.deepEqual(await (await fetch(`${origin}/api/projectExample`, { headers })).json(), project);
   assert.equal((await post("projectSave", { project })).status, 404);
   assert.equal((await post("projectTest", { project, granted: true })).status, 400);
+  const repeated = await fetch(`${origin}/api/projectValidate`, {
+    method: "POST",
+    headers,
+    body: '{"project":{},"project":{}}',
+  });
+  assert.equal(repeated.status, 400);
+  assert.match((await repeated.json()).error, /Duplicate key "project"/);
   assert.deepEqual(await (await post("projectValidate", { project })).json(), projectValidate(project));
   assert.deepEqual(await (await post("projectReview", { project })).json(), projectReview({ project }));
   assert.deepEqual(await (await fetch(`${origin}/api/history`, { headers })).json(), []);
+});
+
+test("Large HTTP projects take turns without delaying small requests", async (t) => {
+  const { origin, close } = await studio();
+  const token =
+    (await (await fetch(origin)).text()).match(/name="noesis-session" content="([a-f0-9]+)"/)?.[1] ?? "";
+  const headers = { origin, "x-noesis": token, "content-type": "application/json" };
+  const size = 2 * 1024 * 1024;
+  // Two large requests announce a body and never finish sending it.
+  const stalled = [0, 1].map(() => {
+    const r = request(`${origin}/api/projectValidate`, {
+      method: "POST",
+      headers: { ...headers, "content-length": size },
+    });
+    r.on("error", () => {});
+    r.write("{");
+    return r;
+  });
+  t.after(async () => {
+    for (const r of stalled) r.destroy();
+    await close();
+  });
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const body = JSON.stringify({ project: projectExample() });
+  const post = (text: string) =>
+    fetch(`${origin}/api/projectValidate`, { method: "POST", headers, body: text });
+  let settled = false;
+  const third = post(body.padEnd(size)).then((r) => {
+    settled = true;
+    return r.status;
+  });
+  assert.equal((await post(body)).status, 200);
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  assert.equal(settled, false);
+  for (const r of stalled) r.destroy();
+  assert.equal(await third, 200);
 });

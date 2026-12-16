@@ -50,3 +50,15 @@ With Z3 excluded from PATH, `node --test tests/integration/*.test.ts` passed 32 
 At 10,000 cases the measured medians were 42.09 ms for loading and validation, 38.04 ms for testing and 2.02 ms for serialization. Browser import to first visible result took 920 ms. In the alternating archive comparison, startup moved from 62.45 to 6.38 ms and an in-memory run from 0.1472 to 0.0785 ms. Compilation rose from 0.0374 to 0.0451 ms. These are different operations. A general tenfold improvement is unsupported. The paired disk trials were noisy and two of three medians increased. Neither the durability settings nor the ledger implementation changed.
 
 The next recommended step is to compare complete project revisions, including changes to assumptions and expectations that can mask a regression.
+
+## Delivery review
+
+An independent review of the whole 0.3 diff confirmed that project operations never grant authority or open a ledger, that a missing, hanging or crashing solver is never a pass, and that native files are revision checked. It found two ways to lose an edit and five smaller problems. These were fixed before merging, with tests that fail without each interface and server fix:
+
+- Opening a confirmation and then saving left the confirmation live during the save. Confirming it could mark an unsaved baseline as saved, or overwrite the case beside a deleted one. Starting a task now withdraws open prompts, and a save only clears the unsaved mark if nothing changed meanwhile.
+- A project file that repeated an object key kept only the last value, which could drop an expectation. The CLI, HTTP API and desktop library now refuse it.
+- Saving from the desktop changed a shared file to owner-only access. It now keeps the access the file had.
+- Parsing a 40 MB body can need over 1 GB of memory. The local server now handles two large bodies at a time.
+- Cancelling an untouched case marked a saved project as unsaved, and the first click after a rename was lost.
+
+Two limits remain. Browser import and the Node SDK receive already parsed JSON, so they cannot see a repeated key. A suite with thousands of cases and very long labels can produce a test report above the desktop export limit of 128 MiB, which the desktop refuses.

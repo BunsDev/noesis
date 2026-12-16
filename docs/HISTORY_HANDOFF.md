@@ -51,3 +51,13 @@ Local artifacts below are relative to `target/qualification/`. They are ignored 
 ### Remaining decision
 
 Preserve both project files and the solver version for independent replay. The report identifies both snapshots but does not embed them. Acknowledgement records an explicit choice for that comparison only and carries no authority. Cancellation can wait for a solver call. At 10,000 cases the historical CLI median was 334.06 ms and 121.44 MiB peak resident memory. Replay alone took 14.404 ms. Before adding concurrency, profile current report construction on a quieter host. The next product decision is whether reviewers need a portable bundle containing both snapshots and the report. Test that need with a second reviewer using a real, approved project pair.
+
+## Delivery review
+
+An independent review compared 600 generated program pairs with a brute-force model and found no mismatch, confirmed every witness it captured, and stopped the solver at each of its queries without seeing a false pass. It found one gap and two smaller problems, fixed before merging with regression tests:
+
+- A regression split over two revisions could pass the second step. The first added an assumption, and the second weakened a rule only outside it. The comparison looked only at inputs that both policies allow. It now also reports acceptance over every declared input as `unrestricted`, with a concrete report, and a difference needs review.
+- Adding a saved `accepted` hash could move a project from `review` to `passed` without a trace. The report now has `acceptedChanged`, and a hash that the current verdict relies on needs review.
+- Editing the project name or description while a capture was open made that capture impossible to save. Those fields are locked while a case is open.
+
+The performance figures were measured before the two extra acceptance queries were added.

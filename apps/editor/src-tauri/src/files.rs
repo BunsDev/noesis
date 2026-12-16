@@ -1,5 +1,5 @@
 //! Revision-checked local project storage. Keep incomplete files out of the library.
-use noesis_core::{Diagnostic, Result, ensure, ledger::sha, project};
+use noesis_core::{Diagnostic, Result, ensure, json, ledger::sha, project};
 use serde_json::{Value, json};
 use std::{
     fs::{self, File},
@@ -72,8 +72,7 @@ pub fn operate(root: &Path, op: &str, input: &Value) -> Result<Value> {
     let path = root.join(file);
     if op == "projectOpen" {
         let data = read(&path)?;
-        let project: Value = serde_json::from_slice(&data)
-            .map_err(|e| Diagnostic::new("project", format!("Invalid JSON · {e}")))?;
+        let project = json::parse(&data)?;
         validate(&project)?;
         return Ok(json!({"file":file,"revision":sha(data),"project":project}));
     }
@@ -99,6 +98,9 @@ pub fn operate(root: &Path, op: &str, input: &Value) -> Result<Value> {
             rev == &sha(read(&path)?),
             "File changed on disk. Reopen or save a copy.",
         )?;
+        // Temporary files are private. Keep the access the project already had.
+        let access = path.metadata().map_err(io)?.permissions();
+        tmp.as_file().set_permissions(access).map_err(io)?;
         tmp.persist(&path).map_err(|e| io(e.error))?;
     } else {
         tmp.persist_noclobber(&path).map_err(|e| io(e.error))?;
@@ -161,6 +163,26 @@ mod tests {
         assert!(!path.exists());
         req["file"] = json!("../escape.noesis.json");
         assert!(save(&req).is_err());
+        // Loosely written files keep their access, and repeated keys never load.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            req["file"] = json!("Shared.noesis.json");
+            let shared = root.join("Shared.noesis.json");
+            req.as_object_mut().unwrap().remove("revision");
+            req["revision"] = save(&req).unwrap()["revision"].clone();
+            fs::set_permissions(&shared, fs::Permissions::from_mode(0o644)).unwrap();
+            req["project"]["name"] = json!("Renamed");
+            save(&req).unwrap();
+            assert_eq!(
+                shared.metadata().unwrap().permissions().mode() & 0o777,
+                0o644
+            );
+            let text = fs::read_to_string(&shared).unwrap();
+            fs::write(&shared, text.replacen('{', "{\"version\":1,", 1)).unwrap();
+            let refused = operate(root, "projectOpen", &req).unwrap_err();
+            assert!(refused.message.contains("Duplicate"), "{refused}");
+        }
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(partial.path(), &path).unwrap();

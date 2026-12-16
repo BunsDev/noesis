@@ -2,6 +2,19 @@
 
 Changes to the Noesis Editor. From 0.3.0 the editor shares the version of the Noesis workspace.
 
+## 0.4.0
+
+### Added
+
+- **History.** Compare the open project with an earlier version. Earlier cases are replayed against the current programs, and changes to rules, policies and assumptions each get a concrete example.
+- **Acceptance on all inputs.** A rule weakened outside the assumptions that both versions share is reported and needs review.
+- **Capture and restore.** Save a lost protection as a regression, or bring back an earlier program with its policy, baseline and cases.
+- **Acknowledge.** Accept reviewed changes for one exact pair of versions. Any later edit asks again.
+
+### Changed
+
+- The project name and description are locked while a case is open, because a capture is tied to the exact project it was found in.
+
 ## 0.3.0
 
 ### Added

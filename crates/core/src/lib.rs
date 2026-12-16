@@ -39,6 +39,7 @@ pub fn ensure(ok: bool, message: impl ToString) -> Result<()> {
     }
 }
 pub mod compiler;
+pub mod json;
 pub mod ledger;
 pub mod runtime;
 

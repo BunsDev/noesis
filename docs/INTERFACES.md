@@ -2,7 +2,7 @@
 
 Start studio from a built checkout. Only the printed IPv4 loopback host and port are accepted. The server serves the Vite index at /, JavaScript at /app.js and CSS at /style.css with no-store caching and a same-origin content policy. The default asset path points to the build checkout. Set NOESIS_ASSETS to a trusted directory containing those three artifacts if moving the executable.
 
-Read the noesis-session meta tag from the index. All API requests need its current value in X-Noesis. Send the exact printed Origin for POST requests and Content-Type application/json. Bodies are JSON objects up to 96 KiB (1 MiB for analysis and 40 MiB for the project, generate and explain endpoints, 72 MiB for historical review and capture) with a ten-second body timeout. Requests identifying a different origin, a foreign host or cross-site fetch context are refused. There is no multiuser authentication. The local header changes on restart.
+Read the noesis-session meta tag from the index. All API requests need its current value in X-Noesis. Send the exact printed Origin for POST requests and Content-Type application/json. Bodies are JSON objects up to 96 KiB (1 MiB for analysis and 40 MiB for the project, generate and explain endpoints, 72 MiB for historical review and capture) with a ten-second body timeout. Two bodies above 1 MiB are handled at a time and later ones wait. Project and analysis bodies that repeat an object key are refused. Requests identifying a different origin, a foreign host or cross-site fetch context are refused. There is no multiuser authentication. The local header changes on restart.
 
 | Method | Path | Contract |
 | --- | --- | --- |
