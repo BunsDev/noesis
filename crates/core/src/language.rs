@@ -471,17 +471,27 @@ pub fn parse(source: &str) -> Result<Program> {
 pub(crate) fn valid_title(s: &str) -> bool {
     !s.trim().is_empty()
         && s.encode_utf16().count() <= 120
-        && !s.chars().any(|c| {
-            matches!(
-                get_general_category(c),
-                GC::Control | GC::Format | GC::LineSeparator | GC::ParagraphSeparator
-            )
-        })
+        && !s.chars().any(unprintable)
+}
+
+fn unprintable(c: char) -> bool {
+    matches!(
+        get_general_category(c),
+        GC::Control | GC::Format | GC::LineSeparator | GC::ParagraphSeparator
+    )
 }
 
 /// Policy predicates have access to facts alone, independent of either program's beliefs.
 pub(crate) fn policy_expr(inputs: &[Input], rule: &str) -> Result<Expr> {
     ensure(rule.len() <= 2048, "Policy predicate exceeds 2048 bytes")?;
+    // Reports repeat the rule verbatim. A comment must not carry terminal escapes
+    // or direction changes that could disguise the verdict beside it.
+    ensure(
+        !rule
+            .chars()
+            .any(|c| unprintable(c) && !matches!(c, '\t' | '\n' | '\r')),
+        "Policy predicate contains an unprintable character",
+    )?;
     let normalized = rule.replace("\r\n", "\n");
     let mut parser = Parser {
         tokens: lex(&normalized)?,

@@ -73,6 +73,16 @@ fn malformed_input_is_diagnosed_before_solver_start() {
         assert!(err.message.contains("property"));
         assert!(err.column.is_some());
     }
+    // Comments survive into reports, so they cannot rewrite a terminal line.
+    for rule in [
+        "clean # \u{1b}[2K\u{1b}[1G  proved · property",
+        "clean # \u{202e}",
+        "clean # \u{2028}",
+    ] {
+        let err=analyze(&json!({"source":PATCH,"policy":{"version":1,"invariants":[{"name":"property","rule":rule}]}})).unwrap_err();
+        assert_eq!(err.phase, "policy");
+        assert!(err.message.contains("unprintable"), "{}", err.message);
+    }
     for req in [
         json!({"source":PATCH,"baseline":REPLY}),
         json!({"source":PATCH,"baseline":PATCH.replace("clean","tidy")}),

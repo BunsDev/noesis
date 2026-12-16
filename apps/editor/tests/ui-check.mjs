@@ -7,13 +7,14 @@
 //
 // Run from the repository root: npm run editor:check
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from '@playwright/test';
+import { solver } from '../../../tests/solver.ts';
 
 const editor = new URL('../', import.meta.url).pathname;
 const scratch = mkdtempSync(join(tmpdir(), 'noesis-editor-check-'));
@@ -459,7 +460,7 @@ try {
   await page.getByLabel('invariant rule').fill('not withdrawn');
   await page.keyboard.press('Meta+Enter');
   await action('Run analysis');
-  if (spawnSync('z3', ['-version']).status === 0) {
+  if (solver) {
     await dialog.getByText('Wider acceptance').waitFor();
     await dialog.getByText('violated').waitFor();
     const violation = dialog.locator('.analysis-case').filter({hasText:'Violation ·'});

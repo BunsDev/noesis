@@ -25,9 +25,16 @@ impl Drop for Slot {
 
 // The watchdog owns the child so a blocked pipe write or read cannot
 // prevent cancellation. Reap it on every return path, including spawn errors.
+// A z3 on PATH can be a wrapper script whose own child holds the pipes open,
+// so end the whole group while the unreaped leader still reserves its ID.
 struct Process(Child);
 impl Drop for Process {
     fn drop(&mut self) {
+        #[cfg(unix)]
+        let _ = rustix::process::kill_process_group(
+            rustix::process::Pid::from_child(&self.0),
+            rustix::process::Signal::KILL,
+        );
         let _ = self.0.kill();
         let _ = self.0.wait();
     }
@@ -67,6 +74,8 @@ impl Solver {
             .map_err(|_| "Local analysis capacity reached. Try again shortly.")?;
         let slot = Slot;
         let deadline = Instant::now() + budget;
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::process_group(&mut command, 0);
         let mut child = Process(
             command
                 .stdin(Stdio::piped())
@@ -250,6 +259,23 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn wrapper_script_descendants_are_bounded() {
+        let mut command = Command::new("sh");
+        command.args(["-c", "sleep 20; true"]);
+        let started = Instant::now();
+        let mut solver = Solver::start(command, Duration::from_millis(200)).unwrap();
+        assert!(
+            solver
+                .query("", "true", &[])
+                .unwrap_err()
+                .contains("timed out")
+        );
+        drop(solver);
+        assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn inconclusive_and_mixed_answers_are_errors() {
         for reply in ["unknown", "error\nunsat"] {
             let mut command = Command::new("sh");
@@ -275,10 +301,8 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires local Z3"]
     fn incremental_queries_are_independent() {
-        if Command::new("z3").arg("-version").output().is_err() {
-            return;
-        }
         let mut solver = Solver::new().unwrap();
         let pre = "(set-logic QF_LIA)\n(declare-const x Int)\n(assert (>= x 1))";
         assert_eq!(solver.query(pre, "(< x 1)", &[]).unwrap(), None);

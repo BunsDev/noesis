@@ -905,6 +905,7 @@ dependencies = [
  "proptest",
  "regex",
  "rusqlite",
+ "rustix",
  "ryu-js",
  "serde",
  "serde_json",

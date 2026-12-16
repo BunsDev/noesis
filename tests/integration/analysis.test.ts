@@ -13,6 +13,7 @@ import {
   run,
   verify,
 } from "noesis-local";
+import { solver } from "../solver.ts";
 import { studio } from "../studio.ts";
 
 const sample = (file: string) => readFileSync(`examples/${file}`, "utf8");
@@ -30,7 +31,6 @@ const args = [
   "--policy",
   "examples/analysis/active.json",
 ];
-const solver = spawnSync("z3", ["-version"]).status === 0;
 
 function checkReply(r: AnalysisResult) {
   assert.equal(r.status, "complete", r.reason);

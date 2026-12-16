@@ -1,9 +1,8 @@
-import { spawnSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { Ledger } from "noesis-local";
+import { solver } from "../solver.ts";
 import { studio } from "../studio.ts";
 
-const hasSolver = spawnSync("z3", ["-version"]).status === 0;
 for (const width of [390, 1280]) {
   test(`Compare and replay drafts at ${width}px`, async ({ page }, info) => {
     const { origin, path, close } = await studio("release");
@@ -26,7 +25,7 @@ for (const width of [390, 1280]) {
       await report.fill("{ unfinished draft");
       await click("Analyze");
       await click("Run analysis");
-      if (!hasSolver) {
+      if (!solver) {
         await expect(status).toContainText("Unresolved");
         return;
       }

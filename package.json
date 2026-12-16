@@ -25,6 +25,7 @@
     "check": "cargo run --locked -q --bin noesis -- check examples/patch.noe && tsc -p packages/sdk && tsc --noEmit",
     "lint": "biome check --error-on-warnings . && cargo fmt --all --check && cargo clippy --locked --workspace --all-targets -- -D warnings",
     "test": "npm run web && npm run native && npm run check && cargo test --workspace --locked && node --test tests/integration/*.test.ts",
+    "test:solver": "cargo test --locked -p noesis-core --lib solver:: -- --include-ignored && cargo test --locked -p noesis-core --test analysis -- --include-ignored",
     "e2e": "playwright test",
     "editor": "cd apps/editor && cargo tauri dev",
     "editor:test": "cargo test --locked --manifest-path apps/editor/src-tauri/Cargo.toml",

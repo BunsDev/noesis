@@ -38,3 +38,12 @@ Early benchmark compilation needed a missing import. The incremental evaluator i
 An independent reviewer exercised 65 generated Boolean comparisons over 520 assignments, replayed 139 witnesses and checked 48 report orderings. Review led to bounded source and policy reads, a separate bounded HTTP limit for two programs plus policy, confirmation before losing edited witness drafts and explicit separation of parsed and fresh benchmark baselines. The follow-up review found no remaining material issue.
 
 The next performance investigation is paired file-ledger measurement on a quiet disk with the same synchronous settings. Timing noise and filesystem costs limit conclusions about durable throughput. No further action is required to run the local candidate. Use `npm start -- --db :memory:` to explore without writing a persistent ledger.
+
+## Delivery review
+
+A second independent review covered the whole branch before it was proposed for main. It compared the previous and current addons over 60,000 ledger operations, 40,000 verifications of mutated records and 20,000 plans without finding a difference, and 250 random program pairs against brute-force evaluation without a mismatch. It reproduced two minor defects, both fixed here with regression tests.
+
+- A comment in a policy rule could carry terminal escapes into the CLI report and disguise a `violated` line as `proved`. Policy rules now reject control and formatting characters. The exit code and JSON were always correct.
+- The five-second watchdog ended only the direct child, so a wrapper script named `z3` could hold the call open through its own child. The watchdog now ends the whole process group. The result was always `unresolved`.
+
+One solver unit test returned early and counted as a pass when Z3 was absent. It is now an explicit opt-in test. `npm run test:solver` runs the solver-dependent Rust tests, and `NOESIS_REQUIRE_Z3=1` turns a missing solver into a failure in every suite. Hosted CI runs macOS with a pinned, checksum-verified Z3 5.5.0 and Linux without a solver.

@@ -30,7 +30,21 @@ jobs:
       - run: rustup component add rustfmt clippy
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # Z3 is optional. macOS runs with the pinned solver, where a missing solver is a failure.
+      # Linux runs without one, where analysis must stay unresolved and everything else must work.
+      - name: Install the pinned solver
+        if: runner.os == 'macOS'
+        run: |
+          scripts/install-z3.sh "$RUNNER_TEMP/z3"
+          echo "$RUNNER_TEMP/z3" >> "$GITHUB_PATH"
+          echo "NOESIS_REQUIRE_Z3=1" >> "$GITHUB_ENV"
+      - name: Confirm that no solver is present
+        if: runner.os == 'Linux'
+        run: '! command -v z3'
       - run: npm run verify
+      - name: Run the solver-dependent Rust tests
+        if: runner.os == 'macOS'
+        run: npm run test:solver
       - run: 'npm run demo -- --db :memory:'
       - name: Keep the browser trace when a test fails
         if: failure()
@@ -55,6 +69,11 @@ jobs:
       - run: rustup component add rustfmt clippy
       - run: npm ci
       - run: npx playwright install chromium
+      - name: Install the pinned solver
+        run: |
+          scripts/install-z3.sh "$RUNNER_TEMP/z3"
+          echo "$RUNNER_TEMP/z3" >> "$GITHUB_PATH"
+          echo "NOESIS_REQUIRE_Z3=1" >> "$GITHUB_ENV"
       - name: Format and lint the editor
         working-directory: apps/editor/src-tauri
         run: |

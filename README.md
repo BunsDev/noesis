@@ -2,7 +2,7 @@
 
 Noesis is a local language and workbench for bounded decisions. Write a typed rule, supply a report, grant or withhold one assessment, then fork the report to see what changed. A pass describes the supplied evidence. It cannot establish that a build occurred or that a source is trustworthy.
 
-Version 0.2 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is private and standalone.
+Version 0.2 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is standalone and is not published to a package registry.
 
 ## Get started
 
