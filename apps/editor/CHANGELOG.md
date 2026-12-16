@@ -1,6 +1,20 @@
 # Changelog
 
-Changes to the Noesis Editor. The editor is versioned separately from the Noesis workspace.
+Changes to the Noesis Editor. From 0.3.0 the editor shares the version of the Noesis workspace.
+
+## 0.3.0
+
+### Added
+
+- **Analyze.** Compare a draft with a pinned baseline, check named invariants under named assumptions, and load a counterexample as a separate draft. It needs a local Z3 and records nothing.
+- **Projects.** Programs, baselines, policies and expected cases in one `.noesis.json` file, saved in `~/Noesis Projects`. Tests run on every edit, Review explains what changed, and a counterexample can be saved as a regression.
+- **Discover.** Suggested missing cases, and the nearest passing report for a failing one.
+- **Recovery.** Unsaved project edits are kept and offered again after a restart.
+- **A local macOS build.** `scripts/build-editor-macos.sh` makes an optimized, ad hoc signed application.
+
+### Unchanged
+
+- The application identifier is still `dev.opencoven.noesis.editor`, so the ledger and standalone drafts from 0.0.1 carry over.
 
 ## 0.0.1
 

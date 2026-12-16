@@ -118,8 +118,11 @@ async fn handle(state: Studio, req: Request) -> Response {
     if h.get("x-noesis").is_none_or(|s| s != state.token.as_str()) {
         return error(StatusCode::FORBIDDEN, "Reload the local workbench");
     }
+    let authoring = path
+        .strip_prefix("/api/")
+        .is_some_and(|op| noesis_core::authoring::supports(op) && op != "projectExample");
     let body = if req.method() == Method::POST
-        && matches!(path.as_str(), "/api/preview" | "/api/run" | "/api/analyze")
+        && (authoring || matches!(path.as_str(), "/api/preview" | "/api/run" | "/api/analyze"))
     {
         if !h.contains_key(header::ORIGIN) {
             return error(StatusCode::FORBIDDEN, "Expected same-origin request");
@@ -130,7 +133,13 @@ async fn handle(state: Studio, req: Request) -> Response {
             return error(StatusCode::BAD_REQUEST, "Expected JSON");
         }
         // Analysis may include two sources, 32 predicates and JSON escaping.
-        let kib = if path == "/api/analyze" { 1024 } else { 96 };
+        let kib = if authoring {
+            40960
+        } else if path == "/api/analyze" {
+            1024
+        } else {
+            96
+        };
         let bytes = match timeout(
             Duration::from_secs(10),
             to_bytes(req.into_body(), kib * 1024),
@@ -146,30 +155,62 @@ async fn handle(state: Studio, req: Request) -> Response {
             }
             Err(_) => return error(StatusCode::REQUEST_TIMEOUT, "Request timed out"),
         };
-        match serde_json::from_slice::<Value>(&bytes) {
-            Ok(v) if v.is_object() => v,
-            _ => return error(StatusCode::BAD_REQUEST, "Invalid request body"),
-        }
+        Some(bytes)
     } else if get
-        && (matches!(path.as_str(), "/api/examples" | "/api/history")
-            || path.starts_with("/api/runs/"))
+        && (matches!(
+            path.as_str(),
+            "/api/examples" | "/api/history" | "/api/projectExample"
+        ) || path.starts_with("/api/runs/"))
     {
-        Value::Null
+        None
     } else {
         return error(StatusCode::NOT_FOUND, "Unknown request");
     };
-    match tokio::task::spawn_blocking(move || api(&state, &path, body)).await {
-        Ok(Ok(Some(value))) => Json(value).into_response(),
-        Ok(Ok(None)) => error(StatusCode::NOT_FOUND, "Unknown request"),
-        Ok(Err(e)) if e.phase != "storage" => {
-            let mut detail = json!(e);
-            detail["error"] = json!(e.message);
-            (StatusCode::BAD_REQUEST, Json(detail)).into_response()
+    struct Cancel(Arc<std::sync::atomic::AtomicBool>);
+    impl Drop for Cancel {
+        fn drop(&mut self) {
+            self.0.store(true, std::sync::atomic::Ordering::Relaxed);
         }
-        _ => internal(),
     }
+    let guard = Cancel(Arc::default());
+    let cancel = guard.0.clone();
+    tokio::task::spawn_blocking(move || {
+        let body = match body {
+            None => Value::Null,
+            Some(bytes) => match serde_json::from_slice::<Value>(&bytes) {
+                Ok(v) if v.is_object() => v,
+                _ => return error(StatusCode::BAD_REQUEST, "Invalid request body"),
+            },
+        };
+        match api(&state, &path, body, &cancel) {
+            Ok(Some(value)) => Json(value).into_response(),
+            Ok(None) => error(StatusCode::NOT_FOUND, "Unknown request"),
+            Err(e) if e.phase != "storage" => {
+                let mut detail = json!(e);
+                detail["error"] = json!(e.message);
+                (StatusCode::BAD_REQUEST, Json(detail)).into_response()
+            }
+            _ => internal(),
+        }
+    })
+    .await
+    .unwrap_or_else(|_| internal())
 }
-fn api(state: &Studio, path: &str, body: Value) -> Result<Option<Value>> {
+fn api(
+    state: &Studio,
+    path: &str,
+    body: Value,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<Option<Value>> {
+    if let Some(op) = path
+        .strip_prefix("/api/")
+        .filter(|op| noesis_core::authoring::supports(op))
+    {
+        if op == "projectReview" || op == "projectTest" {
+            return noesis_core::project::dispatch_with_cancel(op, &body, cancel).map(Some);
+        }
+        return noesis_core::authoring::dispatch(op, &body).map(Some);
+    }
     if path == "/api/examples" {
         return Ok(Some(super::examples()));
     }

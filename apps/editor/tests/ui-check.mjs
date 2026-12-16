@@ -7,7 +7,7 @@
 //
 // Run from the repository root: npm run editor:check
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -26,7 +26,10 @@ const ok = (condition, message) => { assert.ok(condition, message); checks++; };
 const equal = (actual, expected, message) => { assert.equal(actual, expected, message); checks++; };
 
 // The engine, behind one line of JSON per request.
-const bridge = spawn('cargo', ['run', '--quiet', '--locked', '--example', 'bridge', '--', join(scratch, 'ledger.sqlite'), exportsDir], { cwd: join(editor, 'src-tauri'), stdio: ['pipe', 'pipe', 'inherit'] });
+// Finish a cold Tauri build before starting the browser's interface timeout.
+const build = spawnSync('cargo', ['build', '--quiet', '--locked', '--example', 'bridge'], { cwd: join(editor, 'src-tauri'), stdio: 'inherit' });
+if (build.status !== 0) throw new Error('The editor bridge did not build.');
+const bridge = spawn(join(editor, 'src-tauri/target/debug/examples/bridge'), [ join(scratch, 'ledger.sqlite'), exportsDir], { cwd: join(editor, 'src-tauri'), stdio: ['pipe', 'pipe', 'inherit'] });
 const waiting = new Map();
 let nextId = 1;
 createInterface({ input: bridge.stdout }).on('line', line => { const reply = JSON.parse(line); waiting.get(reply.id)?.(reply); waiting.delete(reply.id); });
@@ -94,7 +97,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#status-indicator').dataset.state === 'connected');
   equal((await ask('history')).ok.length, 0, 'a preview records nothing');
   equal(await text('#history-count'), '0');
-  equal(await text('#version-label'), 'v0.0.1');
+  equal(await text('#version-label'), 'v0.3.0');
   ok((await page.locator('#code-highlight .syntax-keyword').count()) > 10, 'program keywords are highlighted');
   await shot('01-draft');
 
@@ -478,8 +481,82 @@ try {
     equal(await page.inputValue('#code-editor'), changed, 'candidate edits are preserved in the source file');
   } else {
     await dialog.getByText(/Unresolved/).waitFor();
+    await action('Close');
+    await dialog.waitFor({ state: 'hidden' });
     equal((await ask('history')).ok.length, countBefore);
   }
+
+  // 28. Exercise real project files and a complete mistake, capture and repair cycle.
+  await openFile('patch.noe');
+  const project = page.getByRole('dialog', { name: 'Decision projects' });
+  const click = name => project.getByRole('button', { name, exact: true }).click({ timeout: 10000 });
+  const sourceBox = project.getByLabel('Program source');
+  const projectCount = (await ask('history')).ok.length;
+  await page.click('#projects-button');
+  await click('Create project');
+  const original = await sourceBox.inputValue();
+  const mistake = original.replace('passed == total', 'passed >= total');
+  await click('Pin baseline');
+  await click('Add invariant');
+  await project.getByLabel('invariant name').fill('Possible counts');
+  await project.getByLabel('invariant rule').fill('passed <= total');
+  await sourceBox.fill(mistake);
+  if (solver) {
+    const violation = project.locator('.pj-card').filter({hasText:'Violation · Possible counts'});
+    await violation.getByRole('button',{name:'Save as regression'}).click({timeout:12000});
+    await project.getByLabel('Case name').fill('Keep counts possible');
+    await click('Save case');
+    await project.getByText('Choose an intended outcome before saving.').waitFor();
+    await project.getByLabel('Expected outcome').selectOption('failed');
+    await click('Save case');
+    await project.getByText('Regression',{exact:true}).waitFor();
+    await project.getByText('Project · failed',{exact:true}).waitFor();
+    await shot('14-project-regression');
+    await sourceBox.fill(original);
+    await project.getByText('Project · passed',{exact:true}).waitFor();
+    await shot('15-project-fixed');
+  } else {
+    await project.getByText('Project · unresolved',{exact:true}).waitFor();
+    await sourceBox.fill(original);
+  }
+  await click('Save project');
+  await project.getByLabel('File name').fill('Cycle');
+  await click('Save file');
+  await project.getByText('Saved Cycle.noesis.json').waitFor();
+  const path = join(exportsDir, 'Projects', 'Cycle.noesis.json');
+  const stored = JSON.parse(readFileSync(path,'utf8'));
+  equal(stored.programs[0].source, original);
+  equal(stored.programs[0].baseline, original);
+  equal(stored.programs[0].policy.invariants[0].rule, 'passed <= total');
+  if (solver) equal(stored.programs[0].cases[0].expect.outcome,'failed');
+  await page.reload();
+  await page.click('#projects-button');
+  await click('Cycle.noesis.json');
+  equal(await sourceBox.inputValue(),original);
+  await sourceBox.fill(mistake);
+  if(solver) await project.getByText('Regression',{exact:true}).waitFor();
+  await click('Export report');
+  await project.getByText(/Saved to .*review\.json/).waitFor();
+  const report = JSON.parse(readFileSync(join(exportsDir, readdirSync(exportsDir).find(name=>name.endsWith('.review.json'))),'utf8'));
+  equal(report.status,solver?'failed':'unresolved');
+  const external = JSON.stringify({...stored,name:'Changed externally'});
+  writeFileSync(path,external);
+  await click('Save project');
+  await page.waitForFunction(()=>/changed|conflict/i.test(document.querySelector('.pj-message').textContent));
+  equal(readFileSync(path,'utf8'),external,'conflict preserves external edit');
+  await click('Save as');
+  await project.getByLabel('File name').fill('Cycle-copy');
+  await click('Save file');
+  await project.getByText('Saved Cycle-copy.noesis.json').waitFor();
+  await sourceBox.fill('incomplete draft');
+  await click('Library');
+  await project.getByRole('button',{name:/Recover My decisions/}).waitFor();
+  await page.reload();
+  await page.click('#projects-button');
+  await project.getByRole('button',{name:/Recover My decisions/}).click();
+  equal(await sourceBox.inputValue(),'incomplete draft','recover incomplete source after restart');
+  equal((await ask('history')).ok.length,projectCount,'no project operation grants or records decisions');
+  await click('Back to drafts');
 
   equal(problems.length, 0, problems.join('\n'));
   console.log(`${checks} interface checks passed against the engine.`);

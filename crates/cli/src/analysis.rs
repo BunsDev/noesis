@@ -3,16 +3,13 @@ use noesis_core::ensure;
 use serde_json::{Value, json};
 use std::{fs::File, io::Read};
 
-fn read(path: &str, kib: usize) -> Result<String> {
+pub(super) fn read(path: &str, kib: usize) -> Result<String> {
     let limit = kib * 1024;
     let mut data = Vec::new();
     File::open(path)?
         .take(limit as u64 + 1)
         .read_to_end(&mut data)?;
-    ensure(
-        data.len() <= limit,
-        format!("Analysis file exceeds {kib} KiB"),
-    )?;
+    ensure(data.len() <= limit, format!("Input file exceeds {kib} KiB"))?;
     Ok(String::from_utf8(data)?)
 }
 
@@ -51,7 +48,7 @@ fn items(value: &Value) -> impl Iterator<Item = &Value> {
     value.as_array().into_iter().flatten()
 }
 
-fn render(report: &Value) {
+pub(super) fn render(report: &Value) {
     println!(
         "Acceptance analysis · {} · hypothetical grant",
         text(&report["status"])

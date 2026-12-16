@@ -2,7 +2,7 @@
 
 Noesis is a local language and workbench for bounded decisions. Write a typed rule, supply a report, grant or withhold one assessment, then fork the report to see what changed. A pass describes the supplied evidence. It cannot establish that a build occurred or that a source is trustworthy.
 
-Version 0.2 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is standalone and is not published to a package registry.
+Version 0.3 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is standalone and is not published to a package registry.
 
 ## Get started
 
@@ -18,6 +18,17 @@ npm start
 Open [127.0.0.1:4173](http://127.0.0.1:4173). If busy, use `npm start -- --port 4175`. Demo writes a pass, failed fork and denial to the same working-directory ledger as studio. Use `npm run demo -- --db :memory:` to avoid persisting them.
 
 For development, `npm run dev -- --port 4175` builds the debug CLI and watches the Vite assets. Reload the browser after a web change. Restart for Rust or embedded example changes. Stop with Ctrl+C. Development and production both serve through Rust on the printed loopback origin.
+
+## Keep a mistake from coming back
+
+Open **Projects → Open example** in the desktop editor or browser. Decision lab contains two corrected programs and the evidence that exposed their earlier mistakes. In Patch review, change `passed == total` to `passed >= total`. A report with two passes from one test now passes the rule. The saved case immediately flags the regression. With local Z3 available, Review also explains why acceptance widened and which property failed.
+
+Choose **Save as regression** on a witness, name the case and choose the intended outcome. Restore equality, verify the fix and save the project. Reopen it to try the same edit again. For Reply continuity, change `hasReply and not withdrawn` to `hasReply or not withdrawn`. See the [walkthrough and SDK example](docs/PROJECTS.md), [file format](docs/PROJECT_FORMAT.md), [generation and explanations](docs/COUNTERFACTUALS.md) and [measurements](docs/PROJECT_PERFORMANCE.md).
+
+```sh
+target/release/noesis test examples/decision-lab.noesis.json
+target/release/noesis review examples/decision-lab.noesis.json --json
+```
 
 ## Before committing
 
@@ -89,14 +100,14 @@ Verification always prints JSON. A consistent failed decision verifies with exit
 
 ![The Noesis Editor: a program, its decision preview and the decision path in one window](docs/images/editor/window.png)
 
-An early desktop editor (0.0.1) lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
+The Noesis Editor 0.3 lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
 
 ```sh
 cargo install tauri-cli --version "^2" --locked
 npm run editor
 ```
 
-The window has one host command and one permission, and it keeps its own ledger unless `NOESIS_DB` is set. It runs from source and is not packaged for distribution. See the [editor README](apps/editor/README.md) for a walkthrough with screenshots and the [editor notes](docs/EDITOR.md) for its design.
+The window has one host command and one permission, and it keeps its own ledger unless `NOESIS_DB` is set. On macOS, run `scripts/build-editor-macos.sh` for a local optimized, ad hoc signed application at `apps/editor/src-tauri/target/release/bundle/macos/Noesis Editor.app`. The build needs Python 3 and the macOS development tools. It keeps the identifier, ledger and drafts of earlier editor versions. It has no distribution signature or notarization. See the [editor README](apps/editor/README.md) for a walkthrough with screenshots and the [editor notes](docs/EDITOR.md) for its design.
 
 ## Embedding
 

@@ -1,5 +1,6 @@
 mod analysis;
 mod model;
+mod projects;
 mod server;
 use clap::Parser;
 use noesis_core::{
@@ -14,7 +15,14 @@ use serde_json::{Value, json};
 use std::{error::Error, fs, process::ExitCode};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-const HELP: &str = "Noesis 0.2 · local decision workbench
+const HELP: &str = "Noesis 0.3 · local decision workbench
+  noesis example-project > project.noesis.json
+  noesis test [PROJECT] [--program NAME] [--filter CASE]
+  noesis review [PROJECT] [--program NAME]
+  noesis generate [PROJECT] --program NAME
+  noesis explain [PROJECT] --program NAME --input REPORT.json
+  noesis capture [PROJECT] --program NAME --input CASE.json --change-hash HASH
+  noesis accept [PROJECT] --program NAME --change-hash HASH
   noesis demo
   noesis check PROGRAM.noe
   noesis analyze PROGRAM.noe [--baseline OLD.noe] [--policy POLICY.json]
@@ -54,6 +62,12 @@ struct Args {
     model: Option<String>,
     #[arg(long)]
     port: Option<String>,
+    #[arg(long)]
+    program: Option<String>,
+    #[arg(long)]
+    filter: Option<String>,
+    #[arg(long)]
+    change_hash: Option<String>,
     words: Vec<String>,
 }
 macro_rules! example{
@@ -157,6 +171,16 @@ fn command() -> Result<u8> {
         return Ok(0);
     }
     let cmd = cmd.as_str();
+    if matches!(
+        cmd,
+        "test" | "review" | "example-project" | "capture" | "accept" | "generate" | "explain"
+    ) {
+        return projects::command(&v, cmd, args);
+    }
+    ensure(
+        v.program.is_none() && v.filter.is_none() && v.change_hash.is_none(),
+        "Project flags require a project command",
+    )?;
     let arity = match cmd {
         "demo" | "history" | "studio" => 0,
         "compare" => 2,

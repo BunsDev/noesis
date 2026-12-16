@@ -3,14 +3,22 @@ import type {
   AnalysisRequest,
   AnalysisResult,
   Attempt,
+  CaptureRequest,
+  ChangeRequest,
   Comparison,
   Decision,
   Evidence,
+  Explanation,
+  Generation,
   HistoryRow,
   Plan,
   Program,
+  Project,
+  ProjectReport,
+  ProjectSelection,
   Receipt,
   Request,
+  ReviewReport,
   Validation,
 } from "./contracts.js";
 
@@ -86,3 +94,17 @@ export class Ledger {
   }
 }
 export const run = (db: Ledger, request: Request) => db.run(request);
+
+export const projectExample = () => invoke<Project>("projectExample", {});
+export const projectValidate = (project: Project) =>
+  invoke<{ projectHash: string }>("projectValidate", { project });
+export const projectTest = (request: ProjectSelection & { filter?: string }) =>
+  invoke<ProjectReport & { elapsedUs: number }>("projectTest", request);
+export const projectReview = (request: ProjectSelection) =>
+  invoke<ReviewReport>("projectReview", request);
+export const projectCapture = (request: CaptureRequest) => invoke<Project>("projectCapture", request);
+export const projectAccept = (request: ChangeRequest) => invoke<Project>("projectAccept", request);
+export const generate = (request: Omit<AnalysisRequest, "baseline"> & { covered?: Evidence[] }) =>
+  invoke<Generation>("generate", request);
+export const explain = (request: Omit<AnalysisRequest, "baseline"> & { evidence: Evidence }) =>
+  invoke<Explanation>("explain", request);

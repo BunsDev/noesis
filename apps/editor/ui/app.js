@@ -1,6 +1,7 @@
 /* Noesis Editor — dependency-free interface.
    Every decision is made by the Rust core behind one host command. This file
    edits text, asks the host, and renders what came back. */
+import { createProjects } from './projects.js';
 import { createAnalysis } from './analysis.js';
 
 const $ = (selector, context = document) => context.querySelector(selector);
@@ -620,7 +621,10 @@ function openRecordInEditor() {
   } catch (error) { report(error); }
 }
 
-const analyze = createAnalysis(request => call('analyze', request));
+const projects = createProjects(call);
+const openProjects = () => projects.open(draft().source);
+$('#projects-button').onclick = openProjects;
+const analyze = createAnalysis(request => call('analyze', request),projects.capture);
 function analyzeDraft() {
   if (busy) { toast('Wait for the current decision to finish.'); return; }
   analyze(draft().source, (source, evidence) => {
@@ -766,7 +770,7 @@ function renameDialog() {
 }
 
 function aboutDialog() {
-  showDialog('From rule to receipt.', `<div class="dialog-kicker">NOESIS EDITOR · VERSION ${escapeHTML(about?.version || '0.0.1')}</div><p>A desktop editor for Noesis programs and reports. Write a rule, supply a report, grant or withhold one assessment, and inspect the record.</p><div class="runtime-detail"><strong>What runs</strong><br>The Rust core parses, plans, compiles each check to WebAssembly with no imports, and writes the attempt and receipt. This window only edits text and shows results.<br><br><strong>Where it is kept</strong><br>Engine <code>${escapeHTML(about?.engine || 'noesis/0.1')}</code>. Ledger: <code>${escapeHTML(about?.ledger || 'not connected')}</code>. Files you edit stay in this window's local storage.<br><br><strong>What it does not do</strong><br>It does not run your tests, fetch facts, or call a model. A pass describes the report you supplied.</div><div class="dialog-actions"><button class="button primary" data-close>Back to the draft</button></div>`);
+  showDialog('Noesis Editor', `<div class="dialog-kicker">VERSION ${escapeHTML(about?.version || '0.3.0')}</div><p><strong>Projects</strong> runs hypothetical regression tests and checks policies against your rules. These checks never grant permission or create receipts.</p><p><strong>Standalone decisions</strong> use the Rust core and a local ledger. A granted assessment runs the declared checks in WebAssembly. A pass describes supplied facts and cannot establish that an external test ran.</p><p><strong>Storage</strong> · Save project writes a project file. Standalone drafts and recovery copies stay in this window’s data store.</p><div class="runtime-detail">Engine <code>${escapeHTML(about?.engine || 'noesis/0.1')}</code> · Ledger <code>${escapeHTML(about?.ledger || 'not connected')}</code></div><div class="dialog-actions"><button class="button primary" data-close>Back to the draft</button></div>`);
 }
 
 function shortcutsDialog() {
@@ -774,6 +778,7 @@ function shortcutsDialog() {
 }
 
 const commands = [
+  { name: 'Projects', icon: 'folder', key: '', action: openProjects },
   { name: 'Analyze draft program', icon: 'shield', key: '', action: analyzeDraft },
   { name: 'Allow & run the draft', icon: 'play', key: '⌘ ↵', action: () => record(true) },
   { name: 'Record a denial', icon: 'minus', key: '⌘ ⇧ ↵', action: () => record(false) },
@@ -906,7 +911,7 @@ $('#command-search').onkeydown = event => {
   if (event.key === 'Enter' && matchingCommands[commandIndex]) { event.preventDefault(); $('#command-dialog').close(); matchingCommands[commandIndex].action(); }
 };
 document.addEventListener('keydown', event => {
-  if ($('dialog.analysis[open]')) return;
+  if ($('dialog.analysis[open],dialog.projects[open]')) return;
   const command = event.metaKey || event.ctrlKey;
   if (command && event.key.toLowerCase() === 'k') { event.preventDefault(); if ($('#command-dialog').open) $('#command-dialog').close(); else if (!$('#app-dialog').open) openCommands(); return; }
   if (command && event.key.toLowerCase() === 'b') { event.preventDefault(); toggleSidebar(); return; }

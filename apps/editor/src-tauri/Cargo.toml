@@ -1,6 +1,6 @@
 [package]
 name = "noesis-editor"
-version = "0.0.1"
+version = "0.3.0"
 description = "A desktop editor for Noesis programs, reports and decision records"
 edition = "2024"
 publish = false
@@ -21,6 +21,4 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 noesis-core = { path = "../../../crates/core" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
-
-[dev-dependencies]
 tempfile = "3"
