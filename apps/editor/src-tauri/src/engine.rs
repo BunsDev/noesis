@@ -61,12 +61,18 @@ pub struct Engine {
     db: Mutex<Ledger>,
     ledger: String,
     exports: PathBuf,
+    projects: PathBuf,
 }
 
 impl Engine {
     /// Open or create the ledger at `ledger`. Exported files are written to `exports`.
     pub fn open(ledger: &str, exports: PathBuf) -> Result<Self> {
+        let projects = exports.join("Projects");
+        Self::open_with_projects(ledger, exports, projects)
+    }
+    pub fn open_with_projects(ledger: &str, exports: PathBuf, projects: PathBuf) -> Result<Self> {
         Ok(Self {
+            projects,
             db: Mutex::new(Ledger::open(ledger)?),
             ledger: ledger.to_owned(),
             exports,
@@ -100,6 +106,12 @@ impl Engine {
 
     fn route(&self, op: &str, input: &Value) -> Result<Value> {
         match op {
+            op if noesis_core::authoring::supports(op) => {
+                noesis_core::authoring::dispatch(op, input)
+            }
+            "projectFiles" | "projectSave" | "projectOpen" => {
+                crate::files::operate(&self.projects, op, input)
+            }
             "about" => Ok(json!({
                 "version": VERSION,
                 "engine": ENGINE,
@@ -180,7 +192,14 @@ impl Engine {
                 && matches!(extension, "json" | "noe" | "md" | "txt"),
             "Use a plain file name ending in .json, .noe, .md or .txt",
         )?;
-        ensure(contents.len() <= EXPORT_LIMIT, "Export exceeds 8 MiB")?;
+        if extension == "json" {
+            ensure(
+                contents.len() <= 128 * 1024 * 1024,
+                "JSON export exceeds 128 MiB",
+            )?;
+        } else {
+            ensure(contents.len() <= EXPORT_LIMIT, "Export exceeds 8 MiB")?;
+        }
         let failed = |_| Diagnostic::new("export", "Could not write to the downloads folder");
         std::fs::create_dir_all(&self.exports).map_err(failed)?;
         for n in 0..100 {

@@ -21,7 +21,7 @@ function row(...children) {
   el.append(...children);
   return el;
 }
-function showTrace(label, trace, peer) {
+export function showTrace(label, trace, peer) {
   const box = node("div", null, "analysis-trace");
   box.append(
     node("b", label),
@@ -58,7 +58,7 @@ const changes = {
   equivalent: "Equivalent acceptance",
 };
 
-export function createAnalysis(analyze) {
+export function createAnalysis(analyze, capture) {
   const dialog = node("dialog", null, "analysis");
   dialog.setAttribute("aria-label", "Analyze program");
   document.body.append(dialog);
@@ -202,6 +202,19 @@ export function createAnalysis(analyze) {
         : " skips because the guard is false";
       box.append(node("p", sideName + reason + "."));
     }
+    actions.append(
+      button("Save as regression", () => {
+        dialog.close();
+        capture(
+          {
+            source: candidate,
+            baseline,
+            policy: { version: 1, assumptions: assumptions(), invariants: invariants() },
+          },
+          w,
+        );
+      }),
+    );
     box.append(traces, actions);
     return box;
   }

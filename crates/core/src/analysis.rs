@@ -10,6 +10,9 @@ use crate::{
 use serde_json::{Value, json};
 use std::{collections::HashSet, fmt::Write};
 
+mod explore;
+pub use explore::{explain, generate};
+
 fn fields(v: &Value, context: &str, allowed: &[&str]) -> Result<()> {
     let obj = v
         .as_object()
@@ -23,13 +26,31 @@ fn fields(v: &Value, context: &str, allowed: &[&str]) -> Result<()> {
     Ok(())
 }
 
-struct Policy {
+pub(crate) struct Policy {
     normalized: Value,
     assumptions: Vec<Expr>,
     invariants: Vec<Expr>,
 }
 impl Policy {
-    fn parse(request: &Value, inputs: &[Input]) -> Result<Self> {
+    /// Check the concrete evidence against the captured facts-only policy.
+    pub(crate) fn validate_witness(&self, values: &[Scalar], property: Option<&str>) -> Result<()> {
+        ensure(
+            self.assumptions
+                .iter()
+                .all(|rule| rule.eval(values) == Scalar::Bool(true)),
+            "Witness is outside the captured assumptions",
+        )?;
+        if let Some(name) = property {
+            let violated = self.invariants.iter().enumerate().any(|(i, rule)| {
+                self.normalized["invariants"][i]["name"] == name
+                    && rule.eval(values) == Scalar::Bool(false)
+            });
+            ensure(violated, "Witness must violate the named invariant")?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn parse(request: &Value, inputs: &[Input]) -> Result<Self> {
         let mut normalized = request
             .get("policy")
             .cloned()
@@ -166,6 +187,9 @@ struct Replay {
     checks: Vec<bool>,
 }
 impl Replay {
+    fn sole_failure(&self, i: usize) -> bool {
+        self.guard && self.checks.iter().enumerate().all(|(j, v)| *v == (j != i))
+    }
     fn accepted(&self) -> bool {
         self.guard && self.checks.iter().all(|v| *v)
     }
@@ -274,14 +298,31 @@ impl<'a> Problem<'a> {
         Ok(r)
     }
 
+    fn ask(&self, solver: &mut Solver, query: &str) -> Answer<Option<Replay>> {
+        solver
+            .query(&self.prelude, query, &self.symbols)?
+            .map(|model| self.replay(model))
+            .transpose()
+    }
+
+    fn sole_failure(&self, solver: &mut Solver, i: usize) -> Answer<Option<Replay>> {
+        let mut q = format!("(and newguard (not newc{i})");
+        for j in 0..self.candidate.checks.len() {
+            if j != i {
+                write!(q, " newc{j}").unwrap();
+            }
+        }
+        q.push(')');
+        let result = self.ask(solver, &q)?;
+        if let Some(r) = &result {
+            checked(r.sole_failure(i))?;
+        }
+        Ok(result)
+    }
+
     fn solve(&self) -> Answer<Value> {
         let mut solver = Solver::new()?;
-        let mut ask = |query: &str| {
-            solver
-                .query(&self.prelude, query, &self.symbols)?
-                .map(|model| self.replay(model))
-                .transpose()
-        };
+        let mut ask = |query: &str| self.ask(&mut solver, query);
         if ask("true")?.is_none() {
             return Ok(
                 json!({"status":"contradictory","reason":"No reports satisfy all assumptions","invariants":[],"witnesses":[]}),
@@ -335,16 +376,7 @@ impl<'a> Problem<'a> {
         if reachable {
             let mut redundant = vec![];
             for (i, c) in self.candidate.checks.iter().enumerate() {
-                let mut q = format!("(and newguard (not newc{i})");
-                for j in 0..self.candidate.checks.len() {
-                    if j != i {
-                        write!(q, " newc{j}").unwrap();
-                    }
-                }
-                q.push(')');
-                if let Some(r) = ask(&q)? {
-                    checked(r.guard && r.checks.iter().enumerate().all(|(j, v)| *v == (j != i)))?;
-                } else {
+                if self.sole_failure(&mut solver, i)?.is_none() {
                     redundant.push(&c.label);
                 }
             }

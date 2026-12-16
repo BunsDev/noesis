@@ -67,8 +67,8 @@ The CLI posts to http://127.0.0.1:11434/api/generate without a proxy, redirect, 
 The multi-stage Dockerfile builds the static workbench and the native CLI. The default process is a non-root demo with an in-memory ledger. No port is published. Use the native installation for browser work. Image tags float, so pin reviewed digests before relying on reproducibility across dates.
 
 ```sh
-docker build -t noesis-local:0.2 .
-docker run --rm --network none --read-only --cap-drop ALL noesis-local:0.2 demo
+docker build -t noesis-local:0.3 .
+docker run --rm --network none --read-only --cap-drop ALL noesis-local:0.3 demo
 ```
 
 ## Local analysis
@@ -78,3 +78,11 @@ The Rust core shares [prepared programs](PERFORMANCE.md) across preview, replay,
 Analysis translates the prepared typed expressions into quantifier-free linear integer arithmetic with Boolean definitions. Fresh symbols represent facts and beliefs. Bounds constrain integers to the Noesis domain. Baseline input slots map by name and type. The translator defines acceptance as the conjunction of the guard and each check. It queries the common domain, candidate reachability, both set differences, accepted violations and individual check redundancy. Every satisfying assignment is bound and evaluated against its query, including assumptions. Comparisons replay both programs. The solver receives generated expressions over local pipes. It has no ledger operation or model adapter.
 
 Each analysis starts one trusted `z3` from PATH. Up to eight solver sessions can run per process. Each uses a 256 MB Z3 memory limit, a 1,500 ms per-query timeout, a 256 KiB response budget and a five-second watchdog that terminates the solver, including any processes it started, and reaps it. Missing tools, invalid responses, timeouts and replay disagreements produce `unresolved`. The UI can discard obsolete responses while the previous local query finishes. The SDK call is synchronous. The HTTP and native hosts run analysis off the async executor without locking the ledger. The provided container does not include Z3.
+
+## Project execution
+
+Tests and change reviews share the immutable prepared program cache. Each traversal creates private incremental state for its candidate and baseline. The engine binds evidence and evaluates predicates without a model call, ledger reservation, host grant or Wasm execution. A review additionally asks the formal engine about acceptance and properties. Read [project semantics](PROJECT_FORMAT.md) and [measurements](PROJECT_PERFORMANCE.md) for bounds and costs.
+
+Desktop commands use blocking workers for project files and analysis. Studio parses, computes and serializes these responses off its async executor. Dropping a studio review or test signals cancellation between cases and solver calls. An active solver can finish within its own budget. The UI discards results for superseded inputs. SDK calls are synchronous, so move large reviews off a latency-sensitive Node event loop.
+
+The editor writes a same-directory temporary file and syncs its contents. Noesis writers serialize the final revision check and atomic replacement under a lock. Creation refuses existing paths. Opening and replacing require a regular file, and missing or changed files require a reload or a separate copy. On Unix the host also syncs the directory. An unrelated editor that writes in the narrow interval between the revision check and replacement does not participate in this lock. Review external edits before saving. A sync error after replacement requires rechecking the file on disk.

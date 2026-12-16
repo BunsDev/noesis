@@ -18,10 +18,12 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createAnalysis } from "../../editor/ui/analysis.js";
+import { createProjects } from "../../editor/ui/projects.js";
 import { type Draft, download, Editor, type Issue } from "./editor.js";
 import { Inspector, type Panel } from "./inspector.js";
 import "./style.css";
 import "../../editor/ui/analysis.css";
+import "../../editor/ui/projects.css";
 
 const session = document.querySelector<HTMLMetaElement>("meta[name=noesis-session]")?.content ?? "";
 const titles: Record<string, string> = {
@@ -46,7 +48,8 @@ async function api<T>(path: string, body?: unknown, signal?: AbortSignal): Promi
   if (!response.ok) throw Object.assign(new Error(result.error), result);
   return result;
 }
-const analyze = createAnalysis((request) => api("analyze", request));
+const projects = createProjects(api, download);
+const analyze = createAnalysis((request) => api("analyze", request), projects.capture);
 function payload(draft: Draft) {
   try {
     return { source: draft.source, evidence: JSON.parse(draft.facts), parent: draft.parent };
@@ -203,6 +206,18 @@ function App() {
       </header>
       <div className="layout">
         <aside className={drawer ? "expanded" : ""}>
+          <button
+            className="example"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setDrawer(false);
+              projects.open(draft?.source);
+            }}
+          >
+            <BookOpen />
+            Projects
+          </button>
           <h3>New draft</h3>
           {examples.map((ex) => {
             const Icon = symbols[ex.name] ?? FileCode2;

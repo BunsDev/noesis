@@ -1,18 +1,15 @@
 use super::{Args, Result, print_json, text};
-use noesis_core::ensure;
+use noesis_core::{ensure, json};
 use serde_json::{Value, json};
 use std::{fs::File, io::Read};
 
-fn read(path: &str, kib: usize) -> Result<String> {
+pub(super) fn read(path: &str, kib: usize) -> Result<String> {
     let limit = kib * 1024;
     let mut data = Vec::new();
     File::open(path)?
         .take(limit as u64 + 1)
         .read_to_end(&mut data)?;
-    ensure(
-        data.len() <= limit,
-        format!("Analysis file exceeds {kib} KiB"),
-    )?;
+    ensure(data.len() <= limit, format!("Input file exceeds {kib} KiB"))?;
     Ok(String::from_utf8(data)?)
 }
 
@@ -30,7 +27,7 @@ pub(super) fn command(args: &Args, path: &str) -> Result<u8> {
         request["baseline"] = json!(read(baseline, 32)?);
     }
     if let Some(policy) = &args.policy {
-        request["policy"] = serde_json::from_str(&read(policy, 512)?)?;
+        request["policy"] = json::parse(read(policy, 512)?.as_bytes())?;
     }
     let report = noesis_core::analysis::analyze(&request)?;
     if args.json {
@@ -51,7 +48,7 @@ fn items(value: &Value) -> impl Iterator<Item = &Value> {
     value.as_array().into_iter().flatten()
 }
 
-fn render(report: &Value) {
+pub(super) fn render(report: &Value) {
     println!(
         "Acceptance analysis · {} · hypothetical grant",
         text(&report["status"])

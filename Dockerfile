@@ -5,7 +5,7 @@ COPY packages/sdk/package.json packages/sdk/
 COPY apps/workbench/package.json apps/workbench/
 RUN npm ci --no-audit --no-fund
 COPY apps/workbench/ apps/workbench/
-COPY apps/editor/ui/analysis.* apps/editor/ui/
+COPY apps/editor/ui/analysis.* apps/editor/ui/projects.* apps/editor/ui/project-files.js apps/editor/ui/
 RUN npm run web
 
 FROM rust:bookworm AS native

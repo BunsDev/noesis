@@ -175,3 +175,97 @@ export interface AnalysisResult {
   invariants: { name: string; status: "proved" | "violated" | "vacuous" }[];
   witnesses: AnalysisWitness[];
 }
+
+export type Outcome = "passed" | "failed" | "skipped";
+export interface CaseValues {
+  outcome: Outcome;
+  eligible: boolean;
+  beliefs: Record<string, boolean>;
+  checks: Record<string, boolean>;
+}
+export interface Regression {
+  name: string;
+  evidence: Evidence;
+  expect: Partial<CaseValues>;
+  origin?: AnalysisRequest & {
+    kind: string;
+    property?: string;
+    contextHash: string;
+    evidenceHash: string;
+  };
+}
+export interface ProjectProgram extends AnalysisRequest {
+  name: string;
+  cases: Regression[];
+  accepted?: string;
+}
+export interface Project {
+  version: 1;
+  name: string;
+  description?: string;
+  programs: ProjectProgram[];
+}
+export interface ProjectSelection {
+  project: Project;
+  program?: string;
+}
+export interface ChangeRequest extends ProjectSelection {
+  program: string;
+  changeHash: string;
+}
+export interface CaptureRequest extends ChangeRequest {
+  name: string;
+  evidence: Evidence;
+  kind: string;
+  property?: string;
+  expect: Partial<CaseValues> & { outcome: Outcome };
+}
+export type SuiteStatus = "passed" | "failed" | "empty" | "review" | "unresolved";
+export interface ProgramReport {
+  name: string;
+  sourceHash: string;
+  policyHash: string;
+  suiteHash: string;
+  changeHash: string;
+  baselineHash: string | null;
+  accepted: boolean;
+  status: SuiteStatus;
+  cases: {
+    name: string;
+    passed: boolean;
+    actual: CaseValues;
+    before?: Outcome;
+    differences: {
+      field: string;
+      line: number;
+      expected: boolean | Outcome;
+      actual: boolean | Outcome;
+    }[];
+  }[];
+}
+export interface ProjectReport<T = ProgramReport> {
+  version: 1;
+  projectHash: string;
+  status: SuiteStatus;
+  total: number;
+  failed: number;
+  programs: T[];
+}
+export type ReviewReport = ProjectReport<
+  ProgramReport & { analysis: AnalysisResult; newlyRedundant?: string[] }
+>;
+export interface Generation {
+  status: "complete" | "contradictory" | "unresolved";
+  reason?: string;
+  cases: { evidence: Evidence; goals: string[]; outcome: Outcome }[];
+}
+export interface Explanation {
+  status: "minimum" | "alternative" | "unreachable" | "contradictory" | "unresolved";
+  failed: string[];
+  checks: { label: string; independent: boolean }[];
+  requiredChanges?: string[];
+  reason?: string;
+  evidence?: Evidence;
+  changes?: { name: string; from: Scalar; to: Scalar }[];
+  distance?: number;
+}
