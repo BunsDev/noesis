@@ -2,7 +2,11 @@
 
 Noesis is a local language and workbench for bounded decisions. Write a typed rule, supply a report, grant or withhold one assessment, then fork the report to see what changed. A pass describes the supplied evidence. It cannot establish that a build occurred or that a source is trustworthy.
 
-Version 0.5 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is standalone and is not published to a package registry.
+Version 0.6 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is standalone and is not published to a package registry.
+
+## Verify against your own policy
+
+A sender can report an accurate pass after dropping earlier requirements. [Pin your own reference](docs/REFERENCES.md), replay both histories and turn a missing protection into a regression test. See [0.6 qualification](docs/REFERENCE_HANDOFF.md).
 
 ## Try an independent review
 
@@ -124,7 +128,7 @@ Verification always prints JSON. A consistent failed decision verifies with exit
 
 ![The Noesis Editor: a program, its decision preview and the decision path in one window](docs/images/editor/window.png)
 
-The Noesis Review 0.5 desktop editor lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
+The Noesis Review 0.6 desktop editor lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
 
 ```sh
 cargo install tauri-cli --version "^2" --locked
