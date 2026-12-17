@@ -22,10 +22,11 @@ pub(super) fn command(v: &Args, args: &[String]) -> u8 {
             } else {
                 (64, "bundle.invalid")
             };
+            let message = super::plain(&e.to_string());
             if v.json {
-                eprintln!("{}", json!({"code":kind,"message":e.to_string()}));
+                eprintln!("{}", json!({"code":kind,"message":message}));
             } else {
-                eprintln!("{kind} · {e}");
+                eprintln!("{kind} · {message}");
             }
             code
         }
@@ -147,7 +148,9 @@ fn run(v: &Args, args: &[String]) -> Result<u8> {
             writeln!(
                 out,
                 "Current cases · {} of {} failed   Formal analysis · {}",
-                r["concrete"]["failed"], r["concrete"]["total"], r["formal"]
+                r["concrete"]["failed"],
+                r["concrete"]["total"],
+                text(&r["formal"])
             )?;
             for p in r["local"]["programs"].as_array().into_iter().flatten() {
                 writeln!(out, "  {} · {}", p["name"], text(&p["status"]))?;

@@ -166,11 +166,26 @@ fn validate(r: &Value) -> Result<u8> {
     print_json(&result);
     Ok(if result["verified"] == true { 0 } else { 3 })
 }
+/// Error text can quote a received file, such as an unknown field name. Show
+/// control and direction characters as escapes so a file cannot drive the terminal.
+fn plain(message: &str) -> String {
+    let mut out = String::with_capacity(message.len());
+    for c in message.chars() {
+        let hidden = matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+        if (c.is_control() && c != '\n') || hidden {
+            out.push_str(&format!("\\u{{{:x}}}", c as u32));
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
 fn main() -> ExitCode {
     match command() {
         Ok(code) => ExitCode::from(code),
         Err(e) => {
-            eprintln!("Noesis · {e}");
+            eprintln!("Noesis · {}", plain(&e.to_string()));
             ExitCode::from(64)
         }
     }
