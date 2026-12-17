@@ -34,7 +34,7 @@ function workspace(t: TestContext) {
     assert.equal(existsSync(db), false);
     return JSON.parse(out.stdout || out.stderr);
   }
-  return { write, read, cli };
+  return { write, read, cli, path };
 }
 
 test("Export once, independently verify, extract and reproduce in a fresh directory", {
@@ -145,4 +145,38 @@ test("The HTTP host reproduces the SDK result without recording a decision", asy
   assert.deepEqual(await (await post("bundleVerify", { bundle })).json(), result);
   assert.equal((await post("bundleVerify", { bundle, granted: true })).status, 400);
   assert.deepEqual(await (await fetch(`${origin}/api/history`, { headers })).json(), []);
+});
+
+test("Error text quoted from a received file cannot drive the terminal", (t) => {
+  const { write, path } = workspace(t);
+  const hostile = "\u001b]0;title\u0007\u001b[2J\u009b2J\u202e";
+  const bundle = bundleExample({ name: "patch" }) as unknown as Record<string, unknown>;
+  write("field.noesis-bundle.json", { ...bundle, [hostile]: 1 });
+  const project = structuredClone(bundle.project) as { programs: { policy: object }[] };
+  project.programs[0].policy = { ...project.programs[0].policy, [hostile]: [] };
+  write("policy.noesis.json", project);
+  const run = (...args: string[]) =>
+    spawnSync(resolve("target/debug/noesis"), args, {
+      env: { ...process.env, NOESIS_DB: path("unused.sqlite") },
+      encoding: "utf8",
+    });
+  for (const [args, json] of [
+    [["bundle", "verify"], false],
+    [["bundle", "inspect"], true],
+    [["review"], false],
+    [["test"], false],
+  ] as const) {
+    const file = args[0] === "bundle" ? "field.noesis-bundle.json" : "policy.noesis.json";
+    const out = run(...args, path(file), ...(json ? ["--json"] : []));
+    assert.equal(out.status, 64, out.stderr);
+    assert.match(out.stderr, /Unexpected (bundle|policy) field/);
+    // Only the trailing newline may be a control character.
+    const shown = [...out.stderr.trimEnd()].map((c) => c.codePointAt(0) ?? 0);
+    assert.deepEqual(
+      shown.filter((c) => c < 32 || (c > 126 && c < 160) || c === 0x202e),
+      [],
+    );
+    assert.match(out.stderr, /u\{1b\}/);
+  }
+  assert.equal(existsSync(path("unused.sqlite")), false);
 });

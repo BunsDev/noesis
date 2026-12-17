@@ -2,6 +2,20 @@
 
 Changes to the Noesis Editor. From 0.3.0 the editor shares the version of the Noesis workspace.
 
+## 0.5.0
+
+### Added
+
+- **Verification bundles.** Export a project, or a comparison with an earlier version, as one `.noesis-bundle.json` file. The preview lists everything the file will contain.
+- **Independent review.** Open a bundle read-only, see what its author concluded, and choose **Verify locally** to recompute it. Supplied claims and local results are shown separately.
+- **Replay and repair.** Replay a supplied example under both versions, look for a passing alternative, or create an editable copy to fix the rule.
+- **Received bundles.** Bundle files in the projects folder are listed in the library. Four examples are built in.
+
+### Changed
+
+- **The application is now Noesis Review, with the identifier `dev.opencoven.noesis.review`.** It starts with its own empty ledger and no drafts. Decisions and drafts made in Noesis Editor stay where they were. To keep using the earlier ledger, set `NOESIS_DB` to its path. Projects in `~/Noesis Projects` are shared and unaffected.
+- Exports are written whole or not at all, and never replace an existing file.
+
 ## 0.4.0
 
 ### Added
