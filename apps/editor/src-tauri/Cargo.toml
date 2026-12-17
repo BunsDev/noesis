@@ -1,6 +1,6 @@
 [package]
 name = "noesis-editor"
-version = "0.5.0"
+version = "0.6.0"
 description = "A desktop editor for Noesis programs, reports and decision records"
 edition = "2024"
 publish = false

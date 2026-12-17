@@ -338,3 +338,13 @@ dialog.projects.pj-native {
     padding: 18px 14px 48px;
   }
 }
+.projects .pj-reference-result {
+  border-left: 4px solid currentColor;
+  padding: 12px 16px;
+  background: var(--pj-paper);
+  border-radius: 8px;
+  font-size: 17px;
+}
+.projects .pj-bundle select {
+  max-width: 100%;
+}

@@ -1,6 +1,6 @@
 # Noesis Editor
 
-A desktop editor for Noesis programs, evidence reports and decision records. Version 0.5.0. Open **Projects → Impossible count** to [review a portable artifact](../../docs/BUNDLE_EDITOR.md). The Noesis Review application uses a separate application identifier.
+A desktop editor for Noesis programs, evidence reports and decision records. Version 0.6.0. Open **Projects → Impossible count** to [review a portable artifact](../../docs/BUNDLE_EDITOR.md). The Noesis Review application uses a separate application identifier.
 
 ![The Noesis Editor window: files in the sidebar, a program in the editor, the decision preview below it and the decision path on the right](../../docs/images/editor/window.png)
 

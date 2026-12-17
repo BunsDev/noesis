@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "name": "Decision lab",
+  "description": "Try changing passed == total to passed >= total, or change hasReply and not withdrawn to hasReply or not withdrawn. Review the witness and run the saved cases.",
+  "programs": [
+    {
+      "name": "Patch review",
+      "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and total == passed\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+      "baseline": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+      "policy": {
+        "version": 1,
+        "invariants": [
+          {
+            "name": "Impossible count must fail",
+            "rule": "passed <= total"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "Clean build",
+          "evidence": {
+            "revision": "r08",
+            "facts": {
+              "total": 12,
+              "passed": 12,
+              "flaky": 0,
+              "clean": true
+            }
+          },
+          "expect": {
+            "outcome": "passed"
+          }
+        },
+        {
+          "name": "Impossible count",
+          "expect": {
+            "outcome": "failed"
+          },
+          "evidence": {
+            "revision": "analysis-1",
+            "facts": {
+              "total": 1,
+              "passed": 2,
+              "flaky": 0,
+              "clean": true
+            }
+          },
+          "origin": {
+            "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed >= total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+            "kind": "violation",
+            "evidenceHash": "93a2a1bc5f85e3098cf6fa641796943c279ab953aab0830b2a9bea43a563a811",
+            "baseline": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+            "policy": {
+              "version": 1,
+              "invariants": [
+                {
+                  "name": "Impossible count must fail",
+                  "rule": "passed <= total"
+                }
+              ]
+            },
+            "property": "Impossible count must fail",
+            "contextHash": "74d89a33548bbd1ca832cf305442652f04029e9ceb9934a704a274b0a65267d2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reply continuity",
+      "source": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply and not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+      "baseline": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply and not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+      "policy": {
+        "version": 1,
+        "invariants": [
+          {
+            "name": "Withdrawn reply must fail",
+            "rule": "not withdrawn"
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "Active reply",
+          "evidence": {
+            "revision": "recovery-1",
+            "facts": {
+              "expectedSession": 42,
+              "observedSession": 42,
+              "expectedRun": 130,
+              "observedRun": 130,
+              "hasReply": true,
+              "withdrawn": false
+            }
+          },
+          "expect": {
+            "outcome": "passed"
+          }
+        },
+        {
+          "name": "Withdrawn reply",
+          "expect": {
+            "outcome": "failed"
+          },
+          "evidence": {
+            "revision": "analysis-1",
+            "facts": {
+              "expectedSession": 1,
+              "observedSession": 1,
+              "expectedRun": 1,
+              "observedRun": 1,
+              "hasReply": true,
+              "withdrawn": true
+            }
+          },
+          "origin": {
+            "source": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply or not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+            "kind": "violation",
+            "evidenceHash": "0523837a7c04276b3be4bc7b2506c1ed471eef3721c8d7c4e90e87dd95450172",
+            "baseline": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply and not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+            "policy": {
+              "version": 1,
+              "invariants": [
+                {
+                  "name": "Withdrawn reply must fail",
+                  "rule": "not withdrawn"
+                }
+              ]
+            },
+            "property": "Withdrawn reply must fail",
+            "contextHash": "4f622d1a9de95301cdd7aa1c44eccf3320616dd921fc6560754f37863fbddd25"
+          }
+        }
+      ]
+    }
+  ]
+}

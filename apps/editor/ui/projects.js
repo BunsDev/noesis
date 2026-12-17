@@ -295,8 +295,8 @@ export function createProjects(call, download) {
             return bundles.open(text);
           }
           if (picked.size > 33554432) throw Error("Choose a project up to 32 MiB.");
-          const project = parse(await picked.text(), "the project");
-          await call("projectValidate", { project });
+          const text = new TextDecoder("utf-8", { fatal: true }).decode(await picked.arrayBuffer());
+          const { project } = await call("referenceInspect", { text });
           start(project);
         });
       const list = stack(title("Saved projects")),
@@ -344,6 +344,7 @@ export function createProjects(call, download) {
         strong("Check someone else’s conclusions"),
         note("Open a portable bundle to inspect the rules and replay the evidence locally."),
         btn("Open bundle", () => pick(true), "pj-primary"),
+        btn("My references", browseReferences),
         title("Try a bundle"),
         line(
           ...examples.map(([label, name]) =>
@@ -545,6 +546,65 @@ export function createProjects(call, download) {
       if (current()) error(e);
     }
   }
+  function pinReference() {
+    if (state.edit) return notify("Finish the open case first.");
+    guarded(async () => {
+      const epoch = revision;
+      const project = structuredClone(state.project);
+      const { projectHash: expected } = await call("projectValidate", { project });
+      const decisions = await call("referenceList", {});
+      const name = input("Reference name", project.name, update);
+      const reason = input("Reason for accepting", "", update);
+      const previous = note("");
+      const accept = btn("Accept reference", () => {
+        if (revision !== epoch || state.edit) return notify("The draft changed. Inspect it again.");
+        const request = { project, expected, prior: prior()?.id ?? 0, name: name.value, reason: reason.value };
+        guarded(async () => {
+          const result = await call("referenceAccept", request);
+          notify("Reference saved · " + result.name + " · revision " + result.id + " · " + result.hash);
+        });
+      }, "pj-primary");
+      function prior() {
+        return decisions.find((row) => row.name === name.value);
+      }
+      function update() {
+        const old = prior();
+        previous.textContent = old
+          ? "Replaces revision " + old.id + " · " + old.hash + ". Earlier decisions remain available."
+          : "New local reference. Confirm that you independently trust these requirements.";
+        accept.textContent = old ? "Replace reference" : "Accept reference";
+        accept.disabled = !name.value.trim() || !reason.value.trim();
+      }
+      update();
+      alert.replaceChildren(stack(
+        line(strong("Pin a complete snapshot"), name, reason, accept, btn("Cancel", () => notify(""))),
+        previous, el("code", "", expected),
+        bundles.details("Inspect rules, evidence and expectations", project),
+      ));
+      name.focus();
+    });
+  }
+  function browseReferences() {
+    guarded(async () => {
+      const decisions = await call("referenceList", {});
+      const panel = stack(title("My references"), note("Local decisions, newest first. Open a project and choose Pin reference to accept a snapshot."));
+      for (const row of decisions) {
+        const read = () => call("referenceExport", {id: row.id, expected: row.hash});
+        panel.append(stack(
+          strong(row.name + " · revision " + row.id + (row.prior ? " replaces " + row.prior : "")),
+          note(row.reason + " · " + row.created + " UTC"),
+          el("code", "", row.hash),
+          line(
+            btn("Open copy", () => guarded(async () => start(await read()))),
+            btn("Export reference", () => guarded(async () => notify(await files.export("reference-" + row.id + ".noesis.json", await read())))),
+          ),
+        ));
+      }
+      body.className = "pj-library";
+      bar.replaceChildren(home, close);
+      body.replaceChildren(panel);
+    });
+  }
   function renderBar() {
     saved.textContent = state.dirty ? "Unsaved" : state.file;
     bar.replaceChildren(
@@ -562,6 +622,7 @@ export function createProjects(call, download) {
         : nullNode(),
       btn("Export JSON", () => exportData()),
       btn("Export bundle", previewBundle),
+      btn("Pin reference", pinReference),
       close,
     );
   }

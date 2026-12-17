@@ -90,6 +90,7 @@ pub(crate) fn compare(
         )?;
     }
     let mut programs = Vec::new();
+    let mut proofs = analysis::Proofs::default();
     for prior in list(&old["programs"]) {
         cancelled(cancel)?;
         let name = &prior["name"];
@@ -102,7 +103,16 @@ pub(crate) fn compare(
         let analysis = if start.elapsed() >= Duration::from_secs(30) {
             json!({"status":"unresolved","reason":"Historical review exceeded its budget","historicalInvariants":[],"predicates":[],"witnesses":[]})
         } else {
-            analysis::historical(prior, candidate)?
+            // Historical analysis consumes exactly these inputs in this order.
+            proofs.solve(
+                [
+                    &prior["source"],
+                    &prior["policy"],
+                    &candidate["source"],
+                    &candidate["policy"],
+                ],
+                || analysis::historical(prior, candidate),
+            )?
         };
         let live = named(&current, name).expect("validated program");
         let mut historical = status(&analysis, &replay);

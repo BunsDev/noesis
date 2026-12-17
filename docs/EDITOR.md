@@ -8,9 +8,9 @@ Engineering notes for the Noesis Editor in `apps/editor`: what it is for, how it
 
 The editor is the third way to reach the Noesis core, after the CLI and the browser workbench. It exists to try the language and its use cases in a native window: write a program, supply a report, decide one grant, and read the record.
 
-Version 0.5.0 compares complete project snapshots as well as pinned program sources. Every decision, diagnostic, digest and comparison on screen is produced by `noesis-core`, the same crate the CLI and the workbench use, so a record made in the editor verifies under `noesis verify-file` and the other way round.
+Version 0.6.0 compares complete project snapshots as well as pinned program sources. Every decision, diagnostic, digest and comparison on screen is produced by `noesis-core`, the same crate the CLI and the workbench use, so a record made in the editor verifies under `noesis verify-file` and the other way round.
 
-| In scope for 0.5.0 | Out of scope for 0.5.0 |
+| In scope for 0.6.0 | Out of scope for 0.6.0 |
 | --- | --- |
 | Check, preview, grant, denial, fork, compare, history, verify, export | Model proposals |
 | Scoped project files and standalone examples | In-place saves to arbitrary filesystem paths |

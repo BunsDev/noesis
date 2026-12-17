@@ -5,7 +5,12 @@ use serde_json::Value;
 pub fn supports(op: &str) -> bool {
     matches!(
         op,
-        "bundleCreate"
+        "referenceInspect"
+            | "referenceList"
+            | "referenceAccept"
+            | "referenceExport"
+            | "referenceVerify"
+            | "bundleCreate"
             | "bundleInspect"
             | "bundleVerify"
             | "bundleExample"
@@ -24,6 +29,9 @@ pub fn supports(op: &str) -> bool {
 }
 pub fn dispatch(op: &str, input: &Value) -> Result<Value> {
     match op {
+        op if op.starts_with("reference") => {
+            crate::reference::dispatch(op, input, &std::sync::atomic::AtomicBool::new(false))
+        }
         "bundleCreate" | "bundleInspect" | "bundleVerify" | "bundleExample" => {
             crate::bundle::dispatch(op, input, &std::sync::atomic::AtomicBool::new(false))
         }

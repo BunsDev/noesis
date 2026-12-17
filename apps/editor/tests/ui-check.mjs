@@ -97,7 +97,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#status-indicator').dataset.state === 'connected');
   equal((await ask('history')).ok.length, 0, 'a preview records nothing');
   equal(await text('#history-count'), '0');
-  equal(await text('#version-label'), 'v0.5.0');
+  equal(await text('#version-label'), 'v0.6.0');
   ok((await page.locator('#code-highlight .syntax-keyword').count()) > 10, 'program keywords are highlighted');
   await shot('01-draft');
 
