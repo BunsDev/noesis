@@ -97,7 +97,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#status-indicator').dataset.state === 'connected');
   equal((await ask('history')).ok.length, 0, 'a preview records nothing');
   equal(await text('#history-count'), '0');
-  equal(await text('#version-label'), 'v0.4.0');
+  equal(await text('#version-label'), 'v0.5.0');
   ok((await page.locator('#code-highlight .syntax-keyword').count()) > 10, 'program keywords are highlighted');
   await shot('01-draft');
 
@@ -575,6 +575,35 @@ try {
   await historical.waitFor();
   equal(await project.locator('.pj-review summary').filter({hasText:'Program removed'}).count(),1);
   equal((await ask('history')).ok.length,projectCount,'historical review never records decisions');
+  await click('Back to drafts');
+
+  // 30. Reopen only a portable export in the local file library.
+  await page.reload();
+  await page.click('#projects-button');
+  await click('Compare examples');
+  await click('Export bundle');
+  await click('Save bundle');
+  await project.getByText(/Saved to .*noesis-bundle\.json/).waitFor();
+  const artifact = 'Green-but-weaker.noesis-bundle.json';
+  const contents = readFileSync(join(exportsDir,artifact),'utf8');
+  equal(JSON.parse(contents).claim.status,compared.status);
+  writeFileSync(join(exportsDir,'Projects',artifact),contents);
+  await click('Library');
+  await click(artifact);
+  await project.getByText('Not verified locally').waitFor();
+  equal(await project.locator('textarea').count(),0);
+  await click('Verify locally');
+  const verdict = project.locator('.pj-bundle-verdict');
+  await verdict.waitFor();
+  ok((await verdict.innerText()).includes(solver ? 'Claims · reproduced' : 'Claims · unresolved'));
+  await shot('17-bundle');
+  await click('Export independent review');
+  await project.getByText(/Saved to .*independent\.json/).waitFor();
+  equal(JSON.parse(readFileSync(join(exportsDir,'Green-but-weaker.independent.json'),'utf8')).policy,compared.status);
+  await click('Create editable copy');
+  await historical.waitFor();
+  equal(readFileSync(join(exportsDir,'Projects',artifact),'utf8'),contents);
+  equal((await ask('history')).ok.length,projectCount,'review and extraction do not alter the ledger');
   await click('Back to drafts');
 
   equal(problems.length, 0, problems.join('\n'));

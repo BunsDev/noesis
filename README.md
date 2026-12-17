@@ -2,7 +2,20 @@
 
 Noesis is a local language and workbench for bounded decisions. Write a typed rule, supply a report, grant or withhold one assessment, then fork the report to see what changed. A pass describes the supplied evidence. It cannot establish that a build occurred or that a source is trustworthy.
 
-Version 0.4 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is standalone and is not published to a package registry.
+Version 0.5 uses Rust for every decision and TypeScript for the Node SDK and React workbench. It preserves the noesis/0.1 record format, including exact source and Wasm identities. The project is standalone and is not published to a package registry.
+
+## Try an independent review
+
+Can a build pass two tests when it ran only one? Open **Projects → Impossible count** and choose **Verify locally** with Z3 installed. The proposed policy passes every current case. It also assumes the impossible count away. An earlier test still exposes the mistake. Choose **Replay evidence** to see the same facts fail the old rule and pass the new one.
+
+After building, run these commands in the repository root. The first reproduces a real policy failure and exits 1. The second catches a false claim in an artifact whose digests match and exits 5. Without Z3, formal claims stay unresolved.
+
+```sh
+target/release/noesis bundle verify examples/bundles/patch.noesis-bundle.json
+target/release/noesis bundle verify examples/bundles/inconsistent.noesis-bundle.json
+```
+
+Each [portable example](examples/bundles/) includes its own inputs. A reviewer with a local installation needs only the file. See [the desktop and browser walkthrough](docs/BUNDLE_EDITOR.md), [terminal and SDK commands](docs/BUNDLE_CLI.md), [format and limits](docs/BUNDLES.md), [measurements](docs/BUNDLE_PERFORMANCE.md) and [qualification](docs/BUNDLE_HANDOFF.md).
 
 ## Get started
 
@@ -111,14 +124,14 @@ Verification always prints JSON. A consistent failed decision verifies with exit
 
 ![The Noesis Editor: a program, its decision preview and the decision path in one window](docs/images/editor/window.png)
 
-The Noesis Editor 0.4 lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
+The Noesis Review 0.5 desktop editor lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
 
 ```sh
 cargo install tauri-cli --version "^2" --locked
 npm run editor
 ```
 
-The window has one host command and one permission, and it keeps its own ledger unless `NOESIS_DB` is set. On macOS, run `scripts/build-editor-macos.sh` for a local optimized, ad hoc signed application at `apps/editor/src-tauri/target/release/bundle/macos/Noesis Editor.app`. The build needs Python 3 and the macOS development tools. It keeps the identifier, ledger and drafts of earlier editor versions. It has no distribution signature or notarization. See the [editor README](apps/editor/README.md) for a walkthrough with screenshots and the [editor notes](docs/EDITOR.md) for its design.
+The window has one host command and one permission, and it keeps its own ledger unless `NOESIS_DB` is set. On macOS, run `scripts/build-editor-macos.sh` for a local optimized, ad hoc signed application at `apps/editor/src-tauri/target/release/bundle/macos/Noesis Review.app`. The build needs Python 3 and the macOS development tools. It uses a separate identifier, ledger and draft store. Earlier editor data stays in place. It has no distribution signature or notarization. See the [editor README](apps/editor/README.md) for a walkthrough with screenshots and the [editor notes](docs/EDITOR.md) for its design.
 
 ## Embedding
 

@@ -1,3 +1,4 @@
+import { bundleView } from "./projects.bundle.js";
 import { historyView } from "./projects.history.js";
 import { projectFiles } from "./project-files.js";
 import { showTrace } from "./analysis.js";
@@ -133,6 +134,28 @@ export function createProjects(call, download) {
   const rowFor = (suite) => suite?.programs.find((p) => p.name === program.name);
   const close = btn("Back to drafts", () => root.close());
   const home = btn("Library", () => library());
+  const bundles = bundleView({
+    el,
+    btn,
+    line,
+    stack,
+    strong,
+    title,
+    note,
+    reveal,
+    showTrace,
+    bar,
+    body,
+    home,
+    close,
+    start,
+    notify,
+    guarded,
+    schedule,
+    call,
+    message,
+    save: (name, data) => files.export(stem(name) + ".independent.json", data),
+  });
   function backup() {
     clearTimeout(backupTimer);
     if (!state?.dirty) return;
@@ -256,11 +279,21 @@ export function createProjects(call, download) {
       importer.type = "file";
       importer.accept = ".json";
       importer.hidden = true;
+      let asBundle = false;
+      function pick(bundle) {
+        asBundle = bundle;
+        importer.click();
+      }
       importer.onchange = () =>
         guarded(async () => {
           const picked = importer.files[0];
           importer.value = "";
           if (!picked) return;
+          if (asBundle || picked.name.endsWith(".noesis-bundle.json")) {
+            if (picked.size > 96 * 1024 * 1024) throw Error("Choose a bundle up to 96 MiB.");
+            const text = new TextDecoder("utf-8", { fatal: true }).decode(await picked.arrayBuffer());
+            return bundles.open(text);
+          }
           if (picked.size > 33554432) throw Error("Choose a project up to 32 MiB.");
           const project = parse(await picked.text(), "the project");
           await call("projectValidate", { project });
@@ -281,7 +314,7 @@ export function createProjects(call, download) {
         ),
         line(
           btn("Open example", () => guarded(async () => start(await call("projectExample")))),
-          btn("Import JSON", () => importer.click()),
+          btn("Import JSON", () => pick(false)),
           importer,
         ),
         note(
@@ -300,7 +333,26 @@ export function createProjects(call, download) {
         ),
       );
       body.replaceChildren(note("Opening project library…"));
-      const content = stack(drafts, list);
+      const examples = [
+        ["Impossible count", "patch"],
+        ["Withdrawn reply", "reply"],
+        ["Tightening", "tightening"],
+        ["Inconsistent report", "inconsistent"],
+      ];
+      const review = stack(
+        title("Independent review"),
+        strong("Check someone else’s conclusions"),
+        note("Open a portable bundle to inspect the rules and replay the evidence locally."),
+        btn("Open bundle", () => pick(true), "pj-primary"),
+        title("Try a bundle"),
+        line(
+          ...examples.map(([label, name]) =>
+            btn(label, () => guarded(async () => bundles.open(await call("bundleExample", { name })))),
+          ),
+        ),
+      );
+      review.classList.add("pj-card");
+      const content = stack(review, drafts, list);
       try {
         const ids = await files.drafts();
         if (ids.length) drafts.append(title("Unsaved drafts"));
@@ -328,7 +380,18 @@ export function createProjects(call, download) {
         notify("Local recovery storage unavailable. Save a file before leaving.");
       }
       body.replaceChildren(intro, content);
-      const { directory, files: names } = await files.list();
+      const { directory, files: names, bundles: received } = await files.list();
+      if (received?.length) {
+        review.append(title("Received bundles"));
+        for (const file of received)
+          review.append(
+            btn(
+              file,
+              () => guarded(async () => bundles.open(await call("projectBundleOpen", { file }))),
+              "pj-entry",
+            ),
+          );
+      }
       list.append(note(directory));
       if (!names.length) list.append(note("Save a project to see it here."));
       for (const file of names) list.append(btn(file, () => openFile(file), "pj-entry"));
@@ -440,6 +503,48 @@ export function createProjects(call, download) {
       );
     });
   }
+  async function previewBundle() {
+    if (state.edit) return notify("Finish the case before exporting.");
+    const token = revision;
+    const pair = comparison;
+    const creating = note("Preparing a portable snapshot…");
+    alert.replaceChildren(creating);
+    const current = () => creating.isConnected && token === revision && active() && !state.edit;
+    try {
+      const data = await schedule("export", "bundleCreate", {
+        project: structuredClone(state.project),
+        previous: state.previous,
+        acknowledgement: pair?.acknowledged ? pair.comparisonHash : undefined,
+      });
+      if (!current()) return;
+      const save = btn(
+        "Save bundle",
+        () => {
+          if (token !== revision || state.edit || !!pair?.acknowledged !== !!comparison?.acknowledged)
+            return notify("Review changed. Export the current bundle again.");
+          guarded(async () =>
+            notify(await files.export(stem(data.project.name) + ".noesis-bundle.json", data)),
+          );
+        },
+        "pj-primary",
+      );
+      alert.replaceChildren(
+        line(
+          strong("Bundle preview · " + data.claim.status),
+          note(data.previous ? data.previous.name + " → " + data.project.name : data.project.name),
+          save,
+          btn("Cancel", () => notify("")),
+        ),
+        note(
+          "Includes full sources, descriptions, policies, baselines, cases, evidence, review decisions and tool versions. Check private data before sharing.",
+        ),
+        bundles.details("Inspect exact contents", data),
+      );
+      save.focus();
+    } catch (e) {
+      if (current()) error(e);
+    }
+  }
   function renderBar() {
     saved.textContent = state.dirty ? "Unsaved" : state.file;
     bar.replaceChildren(
@@ -456,6 +561,7 @@ export function createProjects(call, download) {
           )
         : nullNode(),
       btn("Export JSON", () => exportData()),
+      btn("Export bundle", previewBundle),
       close,
     );
   }
@@ -484,11 +590,7 @@ export function createProjects(call, download) {
     // A historical capture is bound to the whole snapshot, so renaming the
     // project while its case form is open would make that case unsavable.
     for (const field of details) field.disabled = Boolean(state.edit);
-    explorer.replaceChildren(
-      title("Project"),
-      ...details,
-      title("Programs"),
-    );
+    explorer.replaceChildren(title("Project"), ...details, title("Programs"));
     project.programs.forEach((p, i) => {
       const choice = btn(
         p.name || "Untitled",

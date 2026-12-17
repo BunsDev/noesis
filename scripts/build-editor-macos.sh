@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/../apps/editor/src-tauri"
 cargo build --locked --release --features tauri/custom-protocol --bin noesis-editor
-app="$PWD/target/release/bundle/macos/Noesis Editor.app"
+app="$PWD/target/release/bundle/macos/Noesis Review.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp target/release/noesis-editor "$app/Contents/MacOS/noesis-editor"
 cp icons/icon.icns "$app/Contents/Resources/"

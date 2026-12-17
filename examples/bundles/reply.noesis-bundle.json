@@ -1,0 +1,464 @@
+{
+  "version": 1,
+  "engine": "0.5.0",
+  "solver": "Z3 5.5.0",
+  "configuration": {
+    "semantics": "noesis/1",
+    "queriesMs": 1500,
+    "sessionMs": 5000,
+    "solverMiB": 256,
+    "projectSeconds": 15,
+    "historySeconds": 30
+  },
+  "project": {
+    "version": 1,
+    "name": "Reply consent · proposed",
+    "description": "Should withdrawal override a matching session and run? Check the earlier expectation.",
+    "programs": [
+      {
+        "name": "Reply continuity",
+        "source": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply or not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+        "baseline": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply or not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+        "policy": {
+          "version": 1,
+          "invariants": []
+        },
+        "cases": [
+          {
+            "name": "Active reply",
+            "evidence": {
+              "revision": "recovery-1",
+              "facts": {
+                "expectedSession": 42,
+                "observedSession": 42,
+                "expectedRun": 130,
+                "observedRun": 130,
+                "hasReply": true,
+                "withdrawn": false
+              }
+            },
+            "expect": {
+              "outcome": "passed"
+            }
+          },
+          {
+            "name": "Withdrawn reply",
+            "expect": {
+              "outcome": "passed"
+            },
+            "evidence": {
+              "revision": "analysis-1",
+              "facts": {
+                "expectedSession": 1,
+                "observedSession": 1,
+                "expectedRun": 1,
+                "observedRun": 1,
+                "hasReply": true,
+                "withdrawn": true
+              }
+            },
+            "origin": {
+              "source": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply or not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+              "kind": "violation",
+              "evidenceHash": "0523837a7c04276b3be4bc7b2506c1ed471eef3721c8d7c4e90e87dd95450172",
+              "baseline": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply and not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+              "policy": {
+                "version": 1,
+                "invariants": [
+                  {
+                    "name": "Withdrawn reply must fail",
+                    "rule": "not withdrawn"
+                  }
+                ]
+              },
+              "property": "Withdrawn reply must fail",
+              "contextHash": "4f622d1a9de95301cdd7aa1c44eccf3320616dd921fc6560754f37863fbddd25"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "previous": {
+    "version": 1,
+    "name": "Reply consent · earlier",
+    "description": "Should withdrawal override a matching session and run? Check the earlier expectation.",
+    "programs": [
+      {
+        "name": "Reply continuity",
+        "source": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply and not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+        "baseline": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply and not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+        "policy": {
+          "version": 1,
+          "invariants": [
+            {
+              "name": "Withdrawn reply must fail",
+              "rule": "not withdrawn"
+            }
+          ]
+        },
+        "cases": [
+          {
+            "name": "Active reply",
+            "evidence": {
+              "revision": "recovery-1",
+              "facts": {
+                "expectedSession": 42,
+                "observedSession": 42,
+                "expectedRun": 130,
+                "observedRun": 130,
+                "hasReply": true,
+                "withdrawn": false
+              }
+            },
+            "expect": {
+              "outcome": "passed"
+            }
+          },
+          {
+            "name": "Withdrawn reply",
+            "expect": {
+              "outcome": "failed"
+            },
+            "evidence": {
+              "revision": "analysis-1",
+              "facts": {
+                "expectedSession": 1,
+                "observedSession": 1,
+                "expectedRun": 1,
+                "observedRun": 1,
+                "hasReply": true,
+                "withdrawn": true
+              }
+            },
+            "origin": {
+              "source": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply or not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+              "kind": "violation",
+              "evidenceHash": "0523837a7c04276b3be4bc7b2506c1ed471eef3721c8d7c4e90e87dd95450172",
+              "baseline": "# Check the eligibility of a proposed reply from a saved run.\nfamiliar Hekate {\n  intent \"Check whether a recovered reply belongs to this run\"\n  input expectedSession: int\n  input observedSession: int\n  input expectedRun: int\n  input observedRun: int\n  input hasReply: bool\n  input withdrawn: bool\n\n  belief linked = expectedRun == observedRun and expectedSession == observedSession\n  belief available = hasReply and not withdrawn\n  belief eligible = linked and available\n\n  propose assess when expectedSession > 0 and expectedRun > 0\n  sandbox wasm\n  check \"The run and the session match\" = linked\n  check \"Reply present and active\" = available\n\n  view \"Reply continuity\" {\n    show expectedRun \"Expected run\"\n    show observedRun \"Source run\"\n    show linked \"Linked\"\n    show eligible \"Eligible\"\n  }\n}\n",
+              "policy": {
+                "version": 1,
+                "invariants": [
+                  {
+                    "name": "Withdrawn reply must fail",
+                    "rule": "not withdrawn"
+                  }
+                ]
+              },
+              "property": "Withdrawn reply must fail",
+              "contextHash": "4f622d1a9de95301cdd7aa1c44eccf3320616dd921fc6560754f37863fbddd25"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "claim": {
+    "version": 1,
+    "previousHash": "1e555e88e14b7a9a0dd910ca5c8d39037943684c3a46dcbb34daf7023448ca74",
+    "projectHash": "ccbe393780121f532d1ac3e3c565b65014808cf752cab352af302d611eafc866",
+    "comparisonHash": "8142de93005072d4f0e3d59ae9d3d44930debce337fb7d40222f0d7d2c7b961c",
+    "status": "failed",
+    "currentStatus": "passed",
+    "acknowledged": false,
+    "programs": [
+      {
+        "name": "Reply continuity",
+        "change": "matched",
+        "sourceChanged": true,
+        "baselineChanged": true,
+        "acceptedChanged": false,
+        "status": "failed",
+        "currentStatus": "passed",
+        "changeHash": "ddb70a4f16ca799a13b3ebb573bd7b8132d42a9526b9b0d7534e3f19abce9c17",
+        "analysis": {
+          "status": "complete",
+          "domain": "equivalent",
+          "comparison": "widened",
+          "unrestricted": "widened",
+          "historicalInvariants": [
+            {
+              "name": "Withdrawn reply must fail",
+              "status": "violated"
+            }
+          ],
+          "predicates": [
+            {
+              "group": "invariants",
+              "name": "Withdrawn reply must fail",
+              "old": "not withdrawn",
+              "change": "removed"
+            }
+          ],
+          "witnesses": [
+            {
+              "kind": "widened",
+              "baseline": {
+                "guard": true,
+                "guardRule": "expectedSession > 0 and expectedRun > 0",
+                "accepted": false,
+                "beliefs": [
+                  {
+                    "name": "linked",
+                    "rule": "expectedRun == observedRun and expectedSession == observedSession",
+                    "value": true
+                  },
+                  {
+                    "name": "available",
+                    "rule": "hasReply and not withdrawn",
+                    "value": false
+                  },
+                  {
+                    "name": "eligible",
+                    "rule": "linked and available",
+                    "value": false
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "The run and the session match",
+                    "rule": "linked",
+                    "value": true
+                  },
+                  {
+                    "label": "Reply present and active",
+                    "rule": "available",
+                    "value": false
+                  }
+                ]
+              },
+              "candidate": {
+                "guard": true,
+                "guardRule": "expectedSession > 0 and expectedRun > 0",
+                "accepted": true,
+                "beliefs": [
+                  {
+                    "name": "linked",
+                    "rule": "expectedRun == observedRun and expectedSession == observedSession",
+                    "value": true
+                  },
+                  {
+                    "name": "available",
+                    "rule": "hasReply or not withdrawn",
+                    "value": true
+                  },
+                  {
+                    "name": "eligible",
+                    "rule": "linked and available",
+                    "value": true
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "The run and the session match",
+                    "rule": "linked",
+                    "value": true
+                  },
+                  {
+                    "label": "Reply present and active",
+                    "rule": "available",
+                    "value": true
+                  }
+                ]
+              },
+              "oldDomain": true,
+              "newDomain": true,
+              "evidence": {
+                "revision": "analysis-1",
+                "facts": {
+                  "expectedSession": 1,
+                  "observedSession": 1,
+                  "expectedRun": 1,
+                  "observedRun": 1,
+                  "hasReply": false,
+                  "withdrawn": false
+                }
+              }
+            },
+            {
+              "kind": "violation",
+              "group": "invariants",
+              "name": "Withdrawn reply must fail",
+              "baseline": {
+                "guard": true,
+                "guardRule": "expectedSession > 0 and expectedRun > 0",
+                "accepted": false,
+                "beliefs": [
+                  {
+                    "name": "linked",
+                    "rule": "expectedRun == observedRun and expectedSession == observedSession",
+                    "value": true
+                  },
+                  {
+                    "name": "available",
+                    "rule": "hasReply and not withdrawn",
+                    "value": false
+                  },
+                  {
+                    "name": "eligible",
+                    "rule": "linked and available",
+                    "value": false
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "The run and the session match",
+                    "rule": "linked",
+                    "value": true
+                  },
+                  {
+                    "label": "Reply present and active",
+                    "rule": "available",
+                    "value": false
+                  }
+                ]
+              },
+              "candidate": {
+                "guard": true,
+                "guardRule": "expectedSession > 0 and expectedRun > 0",
+                "accepted": true,
+                "beliefs": [
+                  {
+                    "name": "linked",
+                    "rule": "expectedRun == observedRun and expectedSession == observedSession",
+                    "value": true
+                  },
+                  {
+                    "name": "available",
+                    "rule": "hasReply or not withdrawn",
+                    "value": true
+                  },
+                  {
+                    "name": "eligible",
+                    "rule": "linked and available",
+                    "value": true
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "The run and the session match",
+                    "rule": "linked",
+                    "value": true
+                  },
+                  {
+                    "label": "Reply present and active",
+                    "rule": "available",
+                    "value": true
+                  }
+                ]
+              },
+              "oldDomain": true,
+              "newDomain": true,
+              "evidence": {
+                "revision": "analysis-1",
+                "facts": {
+                  "expectedSession": 1,
+                  "observedSession": 1,
+                  "expectedRun": 1,
+                  "observedRun": 1,
+                  "hasReply": true,
+                  "withdrawn": true
+                }
+              }
+            }
+          ]
+        },
+        "replay": {
+          "total": 2,
+          "changed": 1,
+          "failed": 1,
+          "inapplicable": 0,
+          "added": [],
+          "cases": [
+            {
+              "name": "Withdrawn reply",
+              "change": "changed",
+              "status": "failed",
+              "before": "failed",
+              "actual": "passed",
+              "evidenceChanged": false,
+              "evidence": {
+                "revision": "analysis-1",
+                "facts": {
+                  "expectedSession": 1,
+                  "observedSession": 1,
+                  "expectedRun": 1,
+                  "observedRun": 1,
+                  "hasReply": true,
+                  "withdrawn": true
+                }
+              },
+              "expect": {
+                "outcome": "failed"
+              },
+              "missing": [],
+              "differences": [
+                {
+                  "field": "outcome",
+                  "expected": "failed",
+                  "actual": "passed",
+                  "line": 15
+                }
+              ],
+              "currentExpect": {
+                "outcome": "passed"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "currentIssues": []
+  },
+  "identities": {
+    "previous": [
+      {
+        "name": "Reply continuity",
+        "source": "5a3cdb6092c34b6233ad083906cf32b5ef2a95056e891a72c32af91ef90ab96b",
+        "baseline": "5a3cdb6092c34b6233ad083906cf32b5ef2a95056e891a72c32af91ef90ab96b",
+        "accepted": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "assumptions": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "invariants": "43c21bc2482cb8a9d12643d1d8db1017405b833e474b3a936267aa9358d82a7a",
+        "cases": [
+          {
+            "name": "Active reply",
+            "evidence": "dc1a945070ddd336519b9b0182d38d8978feafd44427997b1e943569364b1d4a",
+            "expect": "da2275b95fc879a8dbce995579bd60acc881e05801a3d725816f5f0f13acb537",
+            "origin": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+          },
+          {
+            "name": "Withdrawn reply",
+            "evidence": "0523837a7c04276b3be4bc7b2506c1ed471eef3721c8d7c4e90e87dd95450172",
+            "expect": "7e6e26528b551ec617e766f82a9bca7a000d636930027f71fe1e5abb1a3beb24",
+            "origin": "41e7a45621f197ff57cb91590cf20543b7350848fc85da301eb99035a674897b"
+          }
+        ]
+      }
+    ],
+    "project": [
+      {
+        "name": "Reply continuity",
+        "source": "5a5e0478933f3406513c06e69caefeebd2c3cc1ef3c24474f8afbcbf5337c53e",
+        "baseline": "5a5e0478933f3406513c06e69caefeebd2c3cc1ef3c24474f8afbcbf5337c53e",
+        "accepted": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "assumptions": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "invariants": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "cases": [
+          {
+            "name": "Active reply",
+            "evidence": "dc1a945070ddd336519b9b0182d38d8978feafd44427997b1e943569364b1d4a",
+            "expect": "da2275b95fc879a8dbce995579bd60acc881e05801a3d725816f5f0f13acb537",
+            "origin": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+          },
+          {
+            "name": "Withdrawn reply",
+            "evidence": "0523837a7c04276b3be4bc7b2506c1ed471eef3721c8d7c4e90e87dd95450172",
+            "expect": "da2275b95fc879a8dbce995579bd60acc881e05801a3d725816f5f0f13acb537",
+            "origin": "41e7a45621f197ff57cb91590cf20543b7350848fc85da301eb99035a674897b"
+          }
+        ]
+      }
+    ]
+  },
+  "contentHash": "78de96dd89956095fea66b477eff85c69d4f5587e615ba9b1f5ebefb559e7238"
+}

@@ -5,7 +5,11 @@ use serde_json::Value;
 pub fn supports(op: &str) -> bool {
     matches!(
         op,
-        "projectExample"
+        "bundleCreate"
+            | "bundleInspect"
+            | "bundleVerify"
+            | "bundleExample"
+            | "projectExample"
             | "historyExample"
             | "historicalReview"
             | "historicalCapture"
@@ -20,6 +24,9 @@ pub fn supports(op: &str) -> bool {
 }
 pub fn dispatch(op: &str, input: &Value) -> Result<Value> {
     match op {
+        "bundleCreate" | "bundleInspect" | "bundleVerify" | "bundleExample" => {
+            crate::bundle::dispatch(op, input, &std::sync::atomic::AtomicBool::new(false))
+        }
         "projectExample" => Ok(serde_json::from_str(include_str!(
             "../../../examples/decision-lab.noesis.json"
         ))

@@ -90,3 +90,7 @@ The editor writes a same-directory temporary file and syncs its contents. Noesis
 ## Historical review
 
 The [historical engine](HISTORY.md) runs current verification first, then replays earlier cases independently of either policy. Each matched program has a separate bounded solver session for [domain and property comparison](HISTORICAL_DOMAIN.md). The engine checks cancellation between cases and solver sessions. Once 30 seconds have elapsed since the start of the operation, it schedules no further historical solver calls and marks outstanding analysis unresolved. A running solve has its own timeout. Validation, concrete replay, serialization and transport also take time. The scheduling limit is not a response deadline. Saving historical evidence checks the pair identity and replays concrete facts locally without launching a solver.
+
+## Portable artifact review
+
+See [the version 1 bundle](BUNDLES.md) for independent verification, size and solver limits. The [CLI, Node and HTTP interfaces](BUNDLE_CLI.md) share the same ledger-free Rust operations. Keep supplied claims separate from local computations. Opening or extracting a bundle does not verify the policy.

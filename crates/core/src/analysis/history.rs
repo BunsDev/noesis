@@ -283,3 +283,115 @@ pub(crate) fn distinguishes(old: &Value, new: &Value, evidence: &Value) -> Resul
     }
     Ok(false)
 }
+
+fn predicate_value(policy: &Policy, witness: &Value, replay: &Replay) -> Result<bool> {
+    let (group, expressions) = match witness["group"].as_str() {
+        Some("assumptions") => ("assumptions", &policy.assumptions),
+        Some("invariants") => ("invariants", &policy.invariants),
+        _ => return Err(Diagnostic::new("witness", "Unknown predicate group")),
+    };
+    expressions
+        .iter()
+        .enumerate()
+        .find(|(i, _)| policy.normalized[group][*i]["name"] == witness["name"])
+        .map(|(_, expr)| holds(expr, replay))
+        .ok_or_else(|| Diagnostic::new("witness", "Unknown predicate name"))
+}
+
+/// Replay the supplied model without Z3. Historical comparisons use the
+/// previous program's policy and source. Current comparisons use the pinned
+/// baseline and the candidate's assumptions on both sides.
+pub fn check_witness(previous: Option<&Value>, program: &Value, witness: &Value) -> Result<()> {
+    let evidence = &witness["evidence"];
+    ensure(
+        evidence["revision"] == "analysis-1",
+        "Expected analysis-1 evidence",
+    )?;
+    let source = |value: &Value| {
+        prepare(
+            value
+                .as_str()
+                .ok_or_else(|| Diagnostic::new("witness", "Missing program source"))?,
+        )
+    };
+    let replay = |p: &Prepared| {
+        Replay::evaluate(p, evidence.clone()).map_err(|e| Diagnostic::new("witness", e))
+    };
+    let candidate = source(&program["source"])?;
+    let y = replay(&candidate)?;
+    ensure(
+        witness["candidate"] == y.trace(&candidate),
+        "Candidate trace differs from replay",
+    )?;
+    let current = Policy::parse(program, &candidate.inputs)?;
+    let kind = witness["kind"].as_str().unwrap_or_default();
+    let mut keys = vec!["kind", "evidence", "candidate"];
+    if previous.is_none() {
+        if kind == "violation" {
+            keys.push("name");
+            fields(witness, "witness", &keys)?;
+            let name = witness["name"]
+                .as_str()
+                .ok_or_else(|| Diagnostic::new("witness", "Missing invariant name"))?;
+            ensure(y.accepted(), "Invariant witness must pass the candidate")?;
+            return current.validate_witness(&y.values, Some(name));
+        }
+        ensure(
+            matches!(kind, "widened" | "narrowed"),
+            "Unknown comparison witness",
+        )?;
+        current.validate_witness(&y.values, None)?;
+    }
+    let baseline = source(previous.map_or(&program["baseline"], |p| &p["source"]))?;
+    let x = replay(&baseline)?;
+    keys.push("baseline");
+    ensure(
+        witness["baseline"] == x.trace(&baseline),
+        "Baseline trace differs from replay",
+    )?;
+
+    // Both policies refer to inputs by name. Evaluate them in candidate
+    // declaration order even when the earlier program reordered inputs.
+    let old = previous
+        .map(|p| Policy::parse(p, &candidate.inputs))
+        .transpose()?;
+    let before = old.as_ref().is_none_or(|p| admitted(p, &y));
+    let after = admitted(&current, &y);
+    if old.is_some() {
+        keys.extend(["oldDomain", "newDomain"]);
+        ensure(
+            witness["oldDomain"] == before && witness["newDomain"] == after,
+            "Domain membership differs from replay",
+        )?;
+    }
+    let shared = before && after;
+    let widened = !x.accepted() && y.accepted();
+    let narrowed = x.accepted() && !y.accepted();
+    let valid = match (kind, old.as_ref()) {
+        ("admitted", _) => !before && after,
+        ("excluded", _) => before && !after,
+        ("widened", _) => shared && widened,
+        ("narrowed", _) => shared && narrowed,
+        ("widenedOutside", _) => !shared && widened,
+        ("narrowedOutside", _) => !shared && narrowed,
+        ("violation", Some(policy)) => {
+            keys.extend(["group", "name"]);
+            before
+                && y.accepted()
+                && witness["group"] == "invariants"
+                && !predicate_value(policy, witness, &y)?
+        }
+        ("predicateGained" | "predicateLost", Some(policy)) => {
+            keys.extend(["group", "name"]);
+            let gained = kind == "predicateGained";
+            predicate_value(policy, witness, &y)? != gained
+                && predicate_value(&current, witness, &y)? == gained
+        }
+        _ => return Err(Diagnostic::new("witness", "Unknown historical witness")),
+    };
+    fields(witness, "witness", &keys)?;
+    ensure(
+        valid,
+        "Evidence does not demonstrate the claimed relationship",
+    )
+}

@@ -363,3 +363,69 @@ export interface HistoricalReport {
       }
   ))[];
 }
+
+export interface BundleRequest {
+  project: Project;
+  previous?: Project;
+  acknowledgement?: string;
+}
+export interface BundleProgramIdentity {
+  name: string;
+  source: string;
+  baseline: string;
+  accepted: string;
+  assumptions: string;
+  invariants: string;
+  cases: { name: string; evidence: string; expect: string; origin: string }[];
+}
+export interface VerificationBundle extends BundleRequest {
+  version: 1;
+  engine: string;
+  solver: string;
+  configuration: {
+    semantics: string;
+    queriesMs: number;
+    sessionMs: number;
+    solverMiB: number;
+    projectSeconds: number;
+    historySeconds: number;
+  };
+  identities: { previous?: BundleProgramIdentity[]; project: BundleProgramIdentity[] };
+  claim: HistoricalReport | ReviewReport;
+  contentHash: string;
+}
+export interface BundleIssue {
+  code: string;
+  path: string;
+  message: string;
+  action: string;
+  supplied?: unknown;
+  computed?: unknown;
+}
+export interface BundleInput {
+  /** Use the original file text to preserve duplicate-key diagnostics. */
+  bundle: VerificationBundle | string;
+}
+export interface BundleInspection {
+  bundle: VerificationBundle;
+  integrity: boolean;
+  discrepancies: BundleIssue[];
+}
+export interface BundleVerification {
+  status: "reproduced" | "inconsistent" | "unresolved" | "incompatible";
+  structure: boolean;
+  integrity: boolean;
+  policy: HistoricalStatus | "invalid";
+  engine: string;
+  solver: string;
+  contentHash: string;
+  concrete: { total: number; failed: number };
+  formal: "complete" | "unresolved" | "incompatible";
+  witnessesChecked: number;
+  pending: string[];
+  local: HistoricalReport | ReviewReport | null;
+  discrepancies: BundleIssue[];
+}
+export interface BundleExample {
+  name: "patch" | "reply" | "tightening" | "inconsistent";
+}

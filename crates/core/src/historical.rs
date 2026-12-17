@@ -70,16 +70,19 @@ fn pair_hash(previous: &str, current: &Value) -> String {
     digest(&json!(["noesis/history/1", previous, current]))
 }
 
-fn compare(input: &Value, cancel: &AtomicBool) -> Result<Value> {
+pub(crate) fn compare(
+    old: &Value,
+    new: &Value,
+    ack: Option<&Value>,
+    cancel: &AtomicBool,
+) -> Result<Value> {
     let start = Instant::now();
-    let old = &input["previous"];
-    let new = &input["project"];
     project::validate(old, cancel)?;
     cancelled(cancel)?;
-    let mut current = project::review_snapshot(new, cancel)?;
+    let mut current = project::review_snapshot(new, true, cancel)?;
     let previous_hash = digest(old);
     let comparison = pair_hash(&previous_hash, &current["projectHash"]);
-    let ack = input.get("acknowledgement");
+
     if let Some(value) = ack {
         ensure(
             value == &comparison,
@@ -143,12 +146,6 @@ fn compare(input: &Value, cancel: &AtomicBool) -> Result<Value> {
     // successful case into a second report.
     let issues = current["programs"].as_array_mut().unwrap();
     issues.retain(|p| p["status"] != "passed");
-    for p in issues {
-        p["cases"]
-            .as_array_mut()
-            .unwrap()
-            .retain(|c| c["passed"] != true);
-    }
     report["currentIssues"] = current["programs"].take();
     Ok(report)
 }
@@ -178,7 +175,12 @@ pub fn dispatch<'a>(op: &str, input: &'a Value, cancel: &AtomicBool) -> Result<V
         )?;
     }
     if op == "historicalReview" {
-        return compare(input, cancel);
+        return compare(
+            &input["previous"],
+            &input["project"],
+            input.get("acknowledgement"),
+            cancel,
+        );
     }
     let old = &input["previous"];
     let new = &input["project"];

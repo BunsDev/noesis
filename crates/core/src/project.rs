@@ -266,8 +266,13 @@ fn differences(p: &Program, expect: &Value, e: &Evaluation) -> Vec<Value> {
     differences
 }
 
-fn case_report(p: &Program, case: &Value, e: &Evaluation, before: Option<&str>) -> Value {
-    let differences = differences(p, &case["expect"], e);
+fn case_report(
+    p: &Program,
+    case: &Value,
+    e: &Evaluation,
+    before: Option<&str>,
+    differences: Vec<Value>,
+) -> Value {
     let mut actual = json!({"outcome":outcome(e),"eligible":e.guard,"beliefs":{},"checks":{}});
     for (b, value) in p.beliefs.iter().zip(&e.values[p.inputs.len()..]) {
         actual["beliefs"][&b.name] = json!(value);
@@ -282,6 +287,15 @@ fn case_report(p: &Program, case: &Value, e: &Evaluation, before: Option<&str>) 
         result["before"] = json!(old);
     }
     result
+}
+
+// Historical reports only expose failing current cases. Keep the verdict
+// independent from how many individual rows a caller needs.
+#[derive(Default)]
+struct Counts {
+    total: usize,
+    failed: usize,
+    changed: bool,
 }
 
 struct Suite<'a> {
@@ -329,10 +343,17 @@ impl<'a> Suite<'a> {
             policy_hash,
         })
     }
-    fn test(&self, selected: bool, filter: Option<&str>, cancel: &AtomicBool) -> Result<Value> {
+    fn test(
+        &self,
+        selected: bool,
+        filter: Option<&str>,
+        compact: bool,
+        cancel: &AtomicBool,
+    ) -> Result<(Value, Counts)> {
         let p = &self.pair.current;
         let mut current = p.series();
         let mut baseline = self.pair.baseline.as_ref().map(|b| b.series());
+        let mut counts = Counts::default();
         let mut tests = Vec::new();
         let mut names = HashSet::new();
         for (i, case) in self.cases.iter().enumerate() {
@@ -352,7 +373,13 @@ impl<'a> Suite<'a> {
                 .as_mut()
                 .map(|s| s.evaluate(input).map(outcome))
                 .transpose()?;
-            tests.push(case_report(p, case, e, before));
+            let mismatches = differences(p, &case["expect"], e);
+            counts.total += 1;
+            counts.failed += usize::from(!mismatches.is_empty());
+            counts.changed |= before.is_some_and(|b| b != outcome(e));
+            if !compact || !mismatches.is_empty() {
+                tests.push(case_report(p, case, e, before, mismatches));
+            }
         }
         let mut r = json!({
             "name": self.name,
@@ -364,7 +391,7 @@ impl<'a> Suite<'a> {
             "accepted": self.raw["accepted"] == self.change_hash
         });
         r["cases"] = Value::Array(tests);
-        Ok(r)
+        Ok((r, counts))
     }
 
     fn review(&self, report: &mut Value, start: Instant, cancel: &AtomicBool) -> Result<()> {
@@ -469,13 +496,12 @@ fn suites(project: &Value) -> Result<Vec<Suite<'_>>> {
     Ok(result)
 }
 
-fn status(r: &Value) -> &'static str {
+fn status(r: &Value, counts: &Counts) -> &'static str {
     let a = &r["analysis"];
     if a["status"] == "unresolved" {
         return "unresolved";
     }
-    let tests = r["cases"].as_array().unwrap();
-    if tests.iter().any(|t| t["passed"] == false)
+    if counts.failed != 0
         || a["status"] == "contradictory"
         || a["reachable"] == false
         || a["invariants"]
@@ -486,22 +512,28 @@ fn status(r: &Value) -> &'static str {
     }
     if !a.is_null()
         && r["accepted"] != true
-        && (a["comparison"].as_str().is_some_and(|s| s != "equivalent")
-            || tests.iter().any(|t| {
-                t.get("before")
-                    .is_some_and(|o| o != &t["actual"]["outcome"])
-            }))
+        && (a["comparison"].as_str().is_some_and(|s| s != "equivalent") || counts.changed)
     {
         return "review";
     }
-    if tests.is_empty() { "empty" } else { "passed" }
+    if counts.total == 0 { "empty" } else { "passed" }
 }
 
-pub(crate) fn review_snapshot(project: &Value, cancel: &AtomicBool) -> Result<Value> {
-    run(project, &json!({}), true, cancel)
+pub(crate) fn review_snapshot(
+    project: &Value,
+    compact: bool,
+    cancel: &AtomicBool,
+) -> Result<Value> {
+    run(project, &json!({}), true, compact, cancel)
 }
 
-fn run(project: &Value, req: &Value, review: bool, cancel: &AtomicBool) -> Result<Value> {
+fn run(
+    project: &Value,
+    req: &Value,
+    review: bool,
+    compact: bool,
+    cancel: &AtomicBool,
+) -> Result<Value> {
     check_cancel(cancel)?;
     let suites = suites(project)?;
     let start = Instant::now();
@@ -518,23 +550,22 @@ fn run(project: &Value, req: &Value, review: bool, cancel: &AtomicBool) -> Resul
     let mut failed = 0;
     for s in suites {
         let selected = program.is_none_or(|n| s.name == n);
-        let mut r = s
-            .test(selected, filter, cancel)
+        let (mut r, counts) = s
+            .test(selected, filter, compact, cancel)
             .map_err(|e| context(e, s.name))?;
         if !selected {
             continue;
         }
-        let cases = r["cases"].as_array().unwrap();
-        if filter.is_some() && cases.is_empty() {
+        if filter.is_some() && counts.total == 0 {
             continue;
         }
-        total += cases.len();
-        failed += cases.iter().filter(|t| t["passed"] == false).count();
+        total += counts.total;
+        failed += counts.failed;
         if review {
             s.review(&mut r, start, cancel)
                 .map_err(|e| context(e, s.name))?;
         }
-        r["status"] = json!(status(&r));
+        r["status"] = json!(status(&r, &counts));
         programs.push(r);
     }
     check_cancel(cancel)?;
@@ -555,7 +586,7 @@ pub(crate) fn validate(project: &Value, cancel: &AtomicBool) -> Result<()> {
     check_cancel(cancel)?;
     for suite in suites(project)? {
         suite
-            .test(false, None, cancel)
+            .test(false, None, true, cancel)
             .map_err(|e| context(e, suite.name))?;
     }
     Ok(())
@@ -640,7 +671,9 @@ pub fn dispatch_with_cancel(op: &str, req: &Value, cancel: &AtomicBool) -> Resul
             validate(&req["project"], cancel)?;
             Ok(json!({"projectHash":digest(&req["project"])}))
         }
-        "projectTest" | "projectReview" => run(&req["project"], req, op == "projectReview", cancel),
+        "projectTest" | "projectReview" => {
+            run(&req["project"], req, op == "projectReview", false, cancel)
+        }
         _ => update(req, op == "projectCapture", cancel),
     }
 }
