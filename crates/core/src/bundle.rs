@@ -434,7 +434,8 @@ fn verify(b: &Value, mut issues: Vec<Value>, cancel: &AtomicBool) -> Result<Valu
         pending
     };
     let witnesses = replay(b, &local, partial, cancel, &mut issues)?;
-    let incompatible = b["engine"] != ENGINE
+    // Version 1 semantics and analysis settings are unchanged since 0.5.
+    let incompatible = (b["engine"] != ENGINE && b["engine"] != "0.5.0")
         || b["configuration"] != config()
         || local["status"] == "incompatible";
     let mismatch = !issues.is_empty();

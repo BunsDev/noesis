@@ -188,6 +188,73 @@ export function bundleView({
       section.append(details("Changed cases and expectations", replay));
     }
   }
+  function referencePanel(bundle) {
+    const pane = card(title("Your requirements"), note("Use a reference you accepted independently of this file."));
+    const output = stack();
+    output.setAttribute("aria-live", "polite");
+    const choose = btn("Choose reference", () => guarded(async () => {
+      output.replaceChildren();
+      const rows = await call("referenceList", {});
+      if (!rows.length) {
+        output.append(note("Open your trusted project in the library and choose Pin reference first."));
+        return;
+      }
+      const picker = el("select", "", new Option("Select a saved revision", ""));
+      picker.setAttribute("aria-label", "Saved reference");
+      for (const row of rows) picker.append(new Option(row.name + " · revision " + row.id, String(row.id)));
+      const selection = stack();
+      picker.onchange = () => {
+        selection.replaceChildren();
+        const row = rows.find((r) => String(r.id) === picker.value);
+        if (!row) return;
+        const result = stack();
+        const verify = (acknowledgement) => guarded(async () => {
+          result.replaceChildren(note("Checking the sender’s claims and replaying your earlier obligations…"));
+          try {
+            const reference = await call("referenceExport", {id:row.id,expected:row.hash});
+            const report = await schedule("reference","referenceVerify",{reference,expected:row.hash,bundle,acknowledgement});
+            const {sender, baseline, local} = report;
+            const verdict = el("div","pj-reference-result",strong("Reference review · " + report.status));
+            verdict.classList.add(report.status === "passed" ? "pj-ok" : "pj-alert");
+            result.replaceChildren(
+              verdict,
+              strong("Sender · " + sender.status + " · policy " + sender.policy),
+              problems(sender.discrepancies),
+              note(baseline ? baseline.status === "identical" ? "The sender used your reference." : "Different starting point · earlier obligations " + baseline.status : "No earlier snapshot supplied."),
+              strong("Candidate against your policy · " + local.status),
+              details("How the starting point differs",baseline),
+              line(btn("Export reference review",()=>guarded(async()=>notify(await save("reference-" + row.id,report)))),
+                btn("Repair against reference",()=>start(structuredClone(bundle.project),{previous:structuredClone(reference)}),"pj-primary")),
+            );
+            if (local.acknowledged) result.append(note("Acknowledged for this exact comparison."));
+            for (const item of local.programs) {
+              const area = stack(title(item.name + " · " + item.status));
+              if(item.reason || item.analysis?.reason) area.append(note(item.reason || item.analysis.reason));
+              changes(area,item);
+              const old = lookup(reference,item.name);
+              const current = lookup(bundle.project,item.name);
+              const witness = item.analysis?.witnesses?.find(w=>w.kind==="violation");
+              if (witness && current && old) area.append(evidencePanel(old,current,witness));
+              if(old) area.append(reveal("Reference source",old.source));
+              if(current) area.append(reveal("Candidate source",current.source));
+              area.append(details("All findings for " + item.name,item));
+              result.append(area);
+            }
+            if(report.reviewHash && !local.acknowledged) result.append(
+              note("Review the differences before acknowledging this exact candidate."),
+              btn("Acknowledge reference changes",()=>verify(report.reviewHash)),
+            );
+          } catch(e) {
+            result.replaceChildren(el("p","pj-alert",message(e)));
+          }
+        });
+        selection.append(note(row.reason),el("code","",row.hash),btn("Verify against reference",()=>verify(),"pj-primary"),result);
+      };
+      output.append(picker,selection);
+    }));
+    pane.append(choose,output);
+    return pane;
+  }
   async function open(input) {
     const inspected = await call("bundleInspect", { bundle: input });
     const { bundle } = inspected;
@@ -334,7 +401,7 @@ export function bundleView({
     }
     bar.replaceChildren(home, strong("Verification bundle · read only"), copy, close);
     body.className = "pj-bundle";
-    body.replaceChildren(stack(intro, line(verify), output), stack(card(left), identities, inputs));
+    body.replaceChildren(stack(intro, referencePanel(bundle), line(verify), output), stack(card(left), identities, inputs));
     body.scrollTop = 0;
     notify("");
     requestAnimationFrame(() => verify.focus({ preventScroll: true }));
