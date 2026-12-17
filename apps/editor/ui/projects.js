@@ -295,8 +295,8 @@ export function createProjects(call, download) {
             return bundles.open(text);
           }
           if (picked.size > 33554432) throw Error("Choose a project up to 32 MiB.");
-          const project = parse(await picked.text(), "the project");
-          await call("projectValidate", { project });
+          const text = new TextDecoder("utf-8", { fatal: true }).decode(await picked.arrayBuffer());
+          const { project } = await call("referenceInspect", { text });
           start(project);
         });
       const list = stack(title("Saved projects")),

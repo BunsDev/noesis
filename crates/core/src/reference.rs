@@ -17,7 +17,7 @@ fn check(cancel: &AtomicBool) -> Result<()> {
 fn storage(e: impl std::fmt::Display) -> Diagnostic {
     Diagnostic::new("storage", e)
 }
-fn open() -> Result<Connection> {
+fn directory() -> Result<PathBuf> {
     let root = std::env::var_os("NOESIS_REFERENCE_HOME")
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
@@ -28,6 +28,20 @@ fn open() -> Result<Connection> {
         })
         .ok_or_else(|| storage("Set NOESIS_REFERENCE_HOME to a private directory"))?;
     ensure(root.is_absolute(), "Reference directory must be absolute")?;
+    Ok(root)
+}
+fn existing() -> Result<Option<Connection>> {
+    let file = directory()?.join("references.sqlite3");
+    if !file.try_exists().map_err(storage)? {
+        return Ok(None);
+    }
+    // Allow SQLite to recover a hot journal but never create a store for a read.
+    Connection::open_with_flags(file, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)
+        .map(Some)
+        .map_err(storage)
+}
+fn open() -> Result<Connection> {
+    let root = directory()?;
     std::fs::DirBuilder::new()
         .recursive(true)
         .mode(0o700)
@@ -129,15 +143,28 @@ fn list(db: &Connection) -> Result<Value> {
 pub fn dispatch(op: &str, input: &Value, cancel: &AtomicBool) -> Result<Value> {
     check(cancel)?;
     match op {
+        "referenceInspect" => {
+            bundle::keys(input, &["text"])?;
+            let text = input["text"]
+                .as_str()
+                .ok_or_else(|| Diagnostic::new("reference", "Expected project text"))?;
+            ensure(text.len() <= 32 * 1024 * 1024, "Reference exceeds 32 MiB")?;
+            let snapshot = parse(text.as_bytes())?;
+            project::validate(&snapshot, cancel)?;
+            Ok(json!({"projectHash":digest(&snapshot),"project":snapshot}))
+        }
         "referenceList" => {
             bundle::keys(input, &[])?;
-            list(&open()?)
+            match existing()? {
+                Some(db) => list(&db),
+                None => Ok(json!([])),
+            }
         }
         "referenceAccept" => accept(&mut open()?, input, cancel),
         "referenceExport" => {
             bundle::keys(input, &["id", "expected"])?;
             read(
-                &open()?,
+                &existing()?.ok_or_else(|| storage("No saved references"))?,
                 revision(input, "id")?,
                 field(input, "expected")?,
                 cancel,

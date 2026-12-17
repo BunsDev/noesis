@@ -5,7 +5,8 @@ use serde_json::Value;
 pub fn supports(op: &str) -> bool {
     matches!(
         op,
-        "referenceList"
+        "referenceInspect"
+            | "referenceList"
             | "referenceAccept"
             | "referenceExport"
             | "referenceVerify"

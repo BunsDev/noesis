@@ -12,6 +12,7 @@ import {
   projectValidate,
   referenceAccept,
   referenceExport,
+  referenceInspect,
   referenceList,
   referenceVerify,
 } from "noesis-local";
@@ -66,13 +67,13 @@ test("A sender-selected pass cannot hide either deleted case", async (t) => {
       /name="noesis-session" content="([a-f0-9]+)"/,
     )?.[1] ?? "";
   const headers = { origin: server.origin, "x-noesis": token, "content-type": "application/json" };
-  const response = await fetch(server.origin + "/api/referenceVerify", {
+  const response = await fetch(`${server.origin}/api/referenceVerify`, {
     method: "POST",
     headers,
     body: JSON.stringify(request),
   });
   assert.deepEqual(await response.json(), report);
-  assert.deepEqual(await (await fetch(server.origin + "/api/history", { headers })).json(), []);
+  assert.deepEqual(await (await fetch(`${server.origin}/api/history`, { headers })).json(), []);
 });
 
 test("Decisions survive replacement and stale writes cannot erase history", (t) => {
@@ -130,4 +131,40 @@ test("Reviewer acknowledgement is independent of sender intent and exact to the 
     referenceVerify({ ...request, bundle: bundleExample({ name: "inconsistent" }) }).status,
     "inconsistent",
   );
+});
+
+test("Independent cases and policies stay separate for shared sources", { skip: !solver }, () => {
+  const a = structuredClone(reference);
+  const original = a.programs[0];
+  a.programs = [original, { ...structuredClone(original), name: "Another patch" }];
+  const c = structuredClone(a);
+  c.programs[1].cases[0].expect.outcome = "failed";
+  const changed = referenceVerify({
+    reference: a,
+    expected: projectValidate(a).projectHash,
+    bundle: bundleCreate({ project: c }),
+  });
+  assert.equal(changed.status, "failed");
+  assert.equal(changed.local.currentIssues[0].name, "Another patch");
+  assert.equal(changed.local.programs.find((p) => p.name === original.name)?.status, "passed");
+  const altered = structuredClone(a);
+  altered.programs[1].policy = {
+    version: 1,
+    invariants: [{ name: "Exclude complete builds", rule: "passed < total" }],
+  };
+  const result = referenceVerify({
+    reference: altered,
+    expected: projectValidate(altered).projectHash,
+    bundle: bundleCreate({ project: a }),
+  });
+  assert.equal(result.status, "failed");
+  assert.equal(result.local.programs.find((p) => p.name === "Another patch")?.status, "failed");
+});
+
+test("Reference import preserves strict JSON and cannot change the chosen digest", () => {
+  const text = readFileSync("examples/decision-lab.noesis.json", "utf8");
+  const snapshot = referenceInspect(text);
+  assert.equal(snapshot.projectHash, expected);
+  assert.deepEqual(snapshot.project, reference);
+  assert.throws(() => referenceInspect(text.replace("{", '{ "version": 1,')), /Duplicate/);
 });

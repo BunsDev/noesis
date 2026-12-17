@@ -153,3 +153,6 @@ export const referenceExport = (request: { id: number; expected: string }) =>
   invoke<Project>("referenceExport", request);
 export const referenceVerify = (request: ReferenceRequest) =>
   invoke<ReferenceReport>("referenceVerify", request);
+
+export const referenceInspect = (text: string) =>
+  invoke<{ projectHash: string; project: Project }>("referenceInspect", { text });
