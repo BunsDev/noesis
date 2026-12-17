@@ -2,7 +2,7 @@
 //! No ledger, grants or Wasm execution enter this API.
 use crate::{
     Diagnostic, Result,
-    analysis::{Policy, analyze},
+    analysis::{Policy, Proofs, analyze},
     ensure,
     language::{Program, bind_values, valid_title},
     ledger::digest,
@@ -394,21 +394,27 @@ impl<'a> Suite<'a> {
         Ok((r, counts))
     }
 
-    fn review(&self, report: &mut Value, start: Instant, cancel: &AtomicBool) -> Result<()> {
+    fn review(
+        &self,
+        report: &mut Value,
+        start: Instant,
+        cancel: &AtomicBool,
+        proofs: &mut Proofs,
+    ) -> Result<()> {
         let mut policy = json!({"version":1,"assumptions":[],"invariants":[]});
         for key in ["assumptions", "invariants"] {
             if let Some(entries) = self.raw["policy"].get(key) {
                 policy[key] = entries.clone();
             }
         }
-        let solve = |req: &Value| {
+        let mut solve = |req: &Value| {
             check_cancel(cancel)?;
             if start.elapsed() >= Duration::from_secs(15) {
                 return Ok(
                     json!({"status":"unresolved","reason":"Project review exceeded its budget","invariants":[],"witnesses":[],"policy":policy}),
                 );
             }
-            analyze(req)
+            proofs.solve(req, || analyze(req))
         };
         let mut req = json!({"source":self.raw["source"],"policy":policy});
         if let Some(old) = self.raw.get("baseline") {
@@ -548,6 +554,7 @@ fn run(
     let mut programs = Vec::new();
     let mut total = 0;
     let mut failed = 0;
+    let mut proofs = Proofs::default();
     for s in suites {
         let selected = program.is_none_or(|n| s.name == n);
         let (mut r, counts) = s
@@ -562,7 +569,7 @@ fn run(
         total += counts.total;
         failed += counts.failed;
         if review {
-            s.review(&mut r, start, cancel)
+            s.review(&mut r, start, cancel, &mut proofs)
                 .map_err(|e| context(e, s.name))?;
         }
         r["status"] = json!(status(&r, &counts));

@@ -215,3 +215,38 @@ fn verify(input: &Value, cancel: &AtomicBool) -> Result<Value> {
     check(cancel)?;
     Ok(report)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn request() -> Value {
+        let snapshot = parse(include_bytes!("../../../examples/decision-lab.noesis.json")).unwrap();
+        json!({"reference":snapshot,"expected":digest(&snapshot),"bundle":include_str!("../../../examples/references/sender.noesis-bundle.json")})
+    }
+    #[test]
+    fn cancellation_and_altered_inputs_do_not_approve() {
+        let mut v = request();
+        assert!(verify(&v, &AtomicBool::new(true)).is_err());
+        v["reference"]["description"] = json!("altered");
+        assert!(verify(&v, &AtomicBool::new(false)).is_err());
+        let mut v = request();
+        v["bundle"] = json!("{\"version\":1,\"version\":2}");
+        assert!(verify(&v, &AtomicBool::new(false)).is_err());
+    }
+    #[test]
+    fn completed_proofs_are_scoped_to_ordered_solver_inputs() {
+        let mut p = crate::analysis::Proofs::default();
+        let key = json!(["source","baseline",{"invariants":[]}]);
+        let pending = json!({"status":"unresolved"});
+        assert_eq!(p.solve(&key, || Ok(pending.clone())).unwrap(), pending);
+        let done = json!({"status":"complete"});
+        assert_eq!(p.solve(&key, || Ok(done.clone())).unwrap(), done);
+        assert_eq!(p.solve(&key, || panic!("recomputed")).unwrap(), done);
+        for other in [
+            json!(["baseline","source",{"invariants":[]}]),
+            json!(["source","baseline",{"invariants":[1]}]),
+        ] {
+            assert_eq!(p.solve(other, || Ok(pending.clone())).unwrap(), pending);
+        }
+    }
+}

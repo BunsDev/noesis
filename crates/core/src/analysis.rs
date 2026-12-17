@@ -16,6 +16,28 @@ pub use explore::{explain, generate};
 pub(crate) use history::distinguishes;
 pub use history::{check_witness, historical};
 
+/// One cache per review and relation. Exact ordered inputs only. Neither
+/// evidence, regression verdicts nor acknowledgements enter this cache.
+#[derive(Default)]
+pub(crate) struct Proofs(std::collections::HashMap<Vec<u8>, Value>);
+impl Proofs {
+    pub(crate) fn solve(
+        &mut self,
+        inputs: impl serde::Serialize,
+        run: impl FnOnce() -> Result<Value>,
+    ) -> Result<Value> {
+        let key = serde_json::to_vec(&inputs).expect("JSON solver inputs");
+        if let Some(v) = self.0.get(&key) {
+            return Ok(v.clone());
+        }
+        let result = run()?;
+        if result["status"] == "complete" {
+            self.0.insert(key, result.clone());
+        }
+        Ok(result)
+    }
+}
+
 fn fields(v: &Value, context: &str, allowed: &[&str]) -> Result<()> {
     let obj = v
         .as_object()
