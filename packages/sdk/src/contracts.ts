@@ -429,3 +429,34 @@ export interface BundleVerification {
 export interface BundleExample {
   name: "patch" | "reply" | "tightening" | "inconsistent";
 }
+
+export interface ReferenceDecision {
+  id: number;
+  name: string;
+  hash: string;
+  prior: number;
+  reason: string;
+}
+export interface ReferenceAcceptance {
+  project: Project;
+  expected: string;
+  name: string;
+  prior: number;
+  reason: string;
+}
+export interface ReferenceRequest extends BundleInput {
+  reference: Project;
+  expected: string;
+  acknowledgement?: string;
+}
+export interface ReferenceReport {
+  version: 1;
+  status: HistoricalStatus | "inconsistent";
+  referenceHash: string;
+  candidateHash: string;
+  configuration: VerificationBundle["configuration"];
+  reviewHash?: string;
+  sender: BundleVerification;
+  baseline: HistoricalReport | { status: "identical"; projectHash: string } | null;
+  local: HistoricalReport;
+}

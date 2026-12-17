@@ -40,7 +40,7 @@ fn within_limit(v: &Value, pretty: bool) -> bool {
         serde_json::to_writer(Budget(MAX), v).is_ok()
     }
 }
-fn config() -> Value {
+pub(crate) fn config() -> Value {
     json!({"semantics":"noesis/1","queriesMs":1500,"sessionMs":5000,"solverMiB":256,"projectSeconds":15,"historySeconds":30})
 }
 fn rows(v: &Value) -> &[Value] {
@@ -55,7 +55,7 @@ fn check(cancel: &AtomicBool) -> Result<()> {
         "Bundle verification cancelled",
     )
 }
-fn keys(v: &Value, allowed: &[&str]) -> Result<()> {
+pub(crate) fn keys(v: &Value, allowed: &[&str]) -> Result<()> {
     let o = v
         .as_object()
         .ok_or_else(|| Diagnostic::new("bundle", "Expected a bundle object"))?;
@@ -490,6 +490,11 @@ fn verify(b: &Value, mut issues: Vec<Value>, cancel: &AtomicBool) -> Result<Valu
     report["local"] = local;
     check(cancel)?;
     Ok(report)
+}
+pub(crate) fn verify_artifact(b: &Value, cancel: &AtomicBool) -> Result<Value> {
+    ensure(within_limit(b, false), "Bundle exceeds 96 MiB")?;
+    validate(b)?;
+    verify(b, integrity(b, cancel)?, cancel)
 }
 pub fn dispatch(op: &str, input: &Value, cancel: &AtomicBool) -> Result<Value> {
     check(cancel)?;

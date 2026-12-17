@@ -211,7 +211,7 @@ pub(super) fn historical(v: &Args, cmd: &str, args: &[String]) -> Result<u8> {
     })
 }
 
-fn render_history(r: &Value) {
+pub(super) fn render_history(r: &Value) {
     println!(
         "Historical review · {}   Current project · {}",
         text(&r["status"]),

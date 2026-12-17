@@ -24,6 +24,10 @@ import type {
   ProjectReport,
   ProjectSelection,
   Receipt,
+  ReferenceAcceptance,
+  ReferenceDecision,
+  ReferenceReport,
+  ReferenceRequest,
   Request,
   ReviewReport,
   SnapshotPair,
@@ -140,3 +144,12 @@ export function bundleExtract(request: BundleInput) {
   const { previous, project } = bundle;
   return previous ? { previous, project } : { project };
 }
+
+export const referenceList = () =>
+  invoke<(ReferenceDecision & { created: string })[]>("referenceList", {});
+export const referenceAccept = (request: ReferenceAcceptance) =>
+  invoke<ReferenceDecision>("referenceAccept", request);
+export const referenceExport = (request: { id: number; expected: string }) =>
+  invoke<Project>("referenceExport", request);
+export const referenceVerify = (request: ReferenceRequest) =>
+  invoke<ReferenceReport>("referenceVerify", request);

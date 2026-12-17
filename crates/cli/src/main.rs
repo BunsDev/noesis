@@ -2,6 +2,7 @@ mod analysis;
 mod bundle;
 mod model;
 mod projects;
+mod reference;
 mod server;
 use clap::Parser;
 use noesis_core::{
@@ -16,7 +17,12 @@ use serde_json::{Value, json};
 use std::{error::Error, fs, process::ExitCode};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-const HELP: &str = "Noesis 0.5 · local decision workbench
+const HELP: &str = "Noesis 0.6 · local decision workbench
+  noesis reference inspect PROJECT
+  noesis reference accept PROJECT NAME DIGEST PRIOR_ID_OR_ZERO REASON
+  noesis reference list
+  noesis reference export ID DIGEST
+  noesis reference verify PROJECT|@ID DIGEST BUNDLE [--acknowledge HASH] [--json]
   noesis bundle create PROJECT [--preview]
   noesis bundle compare EARLIER CURRENT [--acknowledge HASH] [--preview]
   noesis bundle inspect|verify|review BUNDLE [--json]
@@ -186,6 +192,9 @@ fn command() -> Result<u8> {
         return Ok(0);
     }
     let cmd = cmd.as_str();
+    if cmd == "reference" {
+        return reference::command(&v, args);
+    }
     if cmd == "bundle" {
         return Ok(bundle::command(&v, args));
     }

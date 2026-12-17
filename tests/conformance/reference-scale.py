@@ -1,5 +1,6 @@
 """Run from the repo root. Generate a corpus once, then reuse the same bytes."""
 import argparse
+import hashlib
 import concurrent.futures
 import copy
 import json
@@ -38,7 +39,8 @@ def measure(spec):
     elif args.action == "ordinary":
         command = ["bundle","verify",bundle,"--json"]
     else:
-        command = ["reference","verify",a,bundle,"--json"]
+        digest = hashlib.sha256(json.dumps(json.loads(a.read_text()),separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
+        command = ["reference","verify",a,digest,bundle,"--json"]
     start = time.perf_counter()
     result = subprocess.run(["/usr/bin/time","-l",args.engine,*command], capture_output=True)
     elapsed = time.perf_counter()-start
