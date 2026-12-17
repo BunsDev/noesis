@@ -18,7 +18,11 @@ async fn noesis(
 ) -> Result<Value, Value> {
     // Analysis can occupy a solver for several seconds. Leave the async
     // executor and the ledger free for previews and independent requests.
-    if op == "analyze" || noesis_core::authoring::supports(&op) || op.starts_with("project") {
+    if op == "export"
+        || op == "analyze"
+        || noesis_core::authoring::supports(&op)
+        || op.starts_with("project")
+    {
         let engine = engine.inner().clone();
         return tauri::async_runtime::spawn_blocking(move || engine.dispatch(&op, &input))
             .await

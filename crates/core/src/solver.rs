@@ -66,6 +66,21 @@ impl Solver {
         Self::start(command, Duration::from_secs(5))
     }
 
+    pub(crate) fn version() -> String {
+        Self::new()
+            .and_then(|mut s| s.exchange("(get-info :version)"))
+            .ok()
+            .and_then(|reply| {
+                let v = reply
+                    .trim()
+                    .strip_prefix("(:version \"")?
+                    .strip_suffix("\")")?;
+                (v.len() <= 64 && v.bytes().all(|b| b.is_ascii_digit() || b == b'.'))
+                    .then(|| format!("Z3 {v}"))
+            })
+            .unwrap_or_else(|| "unavailable".to_owned())
+    }
+
     fn start(mut command: Command, budget: Duration) -> Reply<Self> {
         ACTIVE
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| {

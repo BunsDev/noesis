@@ -9,8 +9,8 @@ use std::{
 use tempfile::NamedTempFile;
 
 const LIMIT: usize = 32 * 1024 * 1024;
-fn valid(name: &str) -> bool {
-    name.strip_suffix(".noesis.json").is_some_and(|stem| {
+fn valid(name: &str, suffix: &str) -> bool {
+    name.strip_suffix(suffix).is_some_and(|stem| {
         !stem.is_empty()
             && stem.len() <= 80
             && !stem.starts_with('.')
@@ -27,6 +27,9 @@ fn io(e: std::io::Error) -> Diagnostic {
     )
 }
 fn read(path: &Path) -> Result<Vec<u8>> {
+    read_limit(path, LIMIT, "Project exceeds 32 MiB")
+}
+fn read_limit(path: &Path, limit: usize, reason: &str) -> Result<Vec<u8>> {
     ensure(
         path.symlink_metadata().map_err(io)?.is_file(),
         "Expected a regular project file",
@@ -34,10 +37,10 @@ fn read(path: &Path) -> Result<Vec<u8>> {
     let mut data = Vec::new();
     File::open(path)
         .map_err(io)?
-        .take((LIMIT + 1) as u64)
+        .take((limit + 1) as u64)
         .read_to_end(&mut data)
         .map_err(io)?;
-    ensure(data.len() <= LIMIT, "Project exceeds 32 MiB")?;
+    ensure(data.len() <= limit, reason)?;
     Ok(data)
 }
 fn validate(value: &Value) -> Result<()> {
@@ -52,21 +55,36 @@ pub fn operate(root: &Path, op: &str, input: &Value) -> Result<Value> {
     )?;
     if op == "projectFiles" {
         let mut files = Vec::new();
+        let mut bundles = Vec::new();
         for entry in fs::read_dir(root).map_err(io)? {
             let entry = entry.map_err(io)?;
             if entry.file_type().map_err(io)?.is_file()
                 && let Ok(name) = entry.file_name().into_string()
-                && valid(&name)
             {
-                files.push(name);
+                if valid(&name, ".noesis.json") {
+                    files.push(name);
+                } else if valid(&name, ".noesis-bundle.json") {
+                    bundles.push(name);
+                }
             }
         }
         files.sort();
-        return Ok(json!({"directory":root,"files":files}));
+        bundles.sort();
+        return Ok(json!({"directory":root,"files":files,"bundles":bundles}));
     }
     let file = input["file"].as_str().unwrap_or_default();
+    if op == "projectBundleOpen" {
+        ensure(
+            valid(file, ".noesis-bundle.json"),
+            "Choose a plain .noesis-bundle.json file name",
+        )?;
+        let bytes = read_limit(&root.join(file), 96 * 1024 * 1024, "Bundle exceeds 96 MiB")?;
+        return String::from_utf8(bytes)
+            .map(Value::String)
+            .map_err(|_| Diagnostic::new("project", "Expected UTF-8 bundle text"));
+    }
     ensure(
-        valid(file),
+        valid(file, ".noesis.json"),
         "Choose a plain file name ending in .noesis.json",
     )?;
     let path = root.join(file);
@@ -108,6 +126,21 @@ pub fn operate(root: &Path, op: &str, input: &Value) -> Result<Value> {
     #[cfg(unix)]
     File::open(root).and_then(|d| d.sync_all()).map_err(io)?;
     Ok(json!({"file":file,"revision":sha(data)}))
+}
+
+#[test]
+fn bundles_open_as_text_in_their_own_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let file = "Report.noesis-bundle.json";
+    fs::write(root.join(file), r#"{"a":1,"a":2}"#).unwrap();
+    let list = operate(root, "projectFiles", &json!({})).unwrap();
+    assert_eq!(list["files"], json!([]));
+    assert_eq!(list["bundles"], json!([file]));
+    let open = |name: &str| operate(root, "projectBundleOpen", &json!({"file":name}));
+    assert_eq!(open(file).unwrap(), r#"{"a":1,"a":2}"#);
+    assert!(open("../Report.noesis-bundle.json").is_err());
+    assert!(operate(root, "projectSave", &json!({"file":file})).is_err());
 }
 
 #[cfg(test)]

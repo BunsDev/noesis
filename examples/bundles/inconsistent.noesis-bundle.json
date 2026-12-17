@@ -1,0 +1,502 @@
+{
+  "version": 1,
+  "engine": "0.5.0",
+  "solver": "Z3 5.5.0",
+  "configuration": {
+    "semantics": "noesis/1",
+    "queriesMs": 1500,
+    "sessionMs": 5000,
+    "solverMiB": 256,
+    "projectSeconds": 15,
+    "historySeconds": 30
+  },
+  "project": {
+    "version": 1,
+    "name": "Build integrity · proposed",
+    "description": "Can a clean build report more passing tests than it ran? Compare the assumption with the earlier guarantee.",
+    "programs": [
+      {
+        "name": "Patch review",
+        "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed >= total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+        "baseline": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+        "policy": {
+          "version": 1,
+          "invariants": [
+            {
+              "name": "Impossible count must fail",
+              "rule": "passed <= total"
+            }
+          ],
+          "assumptions": [
+            {
+              "name": "Trust test counts",
+              "rule": "passed <= total"
+            }
+          ]
+        },
+        "cases": [
+          {
+            "name": "Clean build",
+            "evidence": {
+              "revision": "r08",
+              "facts": {
+                "total": 12,
+                "passed": 12,
+                "flaky": 0,
+                "clean": true
+              }
+            },
+            "expect": {
+              "outcome": "passed"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "previous": {
+    "version": 1,
+    "name": "Build integrity · earlier",
+    "description": "Can a clean build report more passing tests than it ran? Compare the assumption with the earlier guarantee.",
+    "programs": [
+      {
+        "name": "Patch review",
+        "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+        "baseline": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+        "policy": {
+          "version": 1,
+          "invariants": [
+            {
+              "name": "Impossible count must fail",
+              "rule": "passed <= total"
+            }
+          ]
+        },
+        "cases": [
+          {
+            "name": "Clean build",
+            "evidence": {
+              "revision": "r08",
+              "facts": {
+                "total": 12,
+                "passed": 12,
+                "flaky": 0,
+                "clean": true
+              }
+            },
+            "expect": {
+              "outcome": "passed"
+            }
+          },
+          {
+            "name": "Impossible count",
+            "expect": {
+              "outcome": "failed"
+            },
+            "evidence": {
+              "revision": "analysis-1",
+              "facts": {
+                "total": 1,
+                "passed": 2,
+                "flaky": 0,
+                "clean": true
+              }
+            },
+            "origin": {
+              "source": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed >= total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+              "kind": "violation",
+              "evidenceHash": "93a2a1bc5f85e3098cf6fa641796943c279ab953aab0830b2a9bea43a563a811",
+              "baseline": "familiar Hekate {\n  intent \"Assess a patch against its test report\"\n  input total: int\n  input passed: int\n  input flaky: int\n  input clean: bool\n\n  belief complete = total > 0 and passed == total\n  belief stable = flaky == 0\n\n  propose assess when total > 0\n  sandbox wasm\n  check \"Every test passed\" = complete\n  check \"No flaky tests\" = stable\n  check \"Clean build\" = clean\n\n  view \"Patch review\" {\n    show passed \"Passed\"\n    show total \"Tests\"\n    show stable \"Stable\"\n    show clean \"Clean\"\n  }\n}\n",
+              "policy": {
+                "version": 1,
+                "invariants": [
+                  {
+                    "name": "Impossible count must fail",
+                    "rule": "passed <= total"
+                  }
+                ]
+              },
+              "property": "Impossible count must fail",
+              "contextHash": "74d89a33548bbd1ca832cf305442652f04029e9ceb9934a704a274b0a65267d2"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "claim": {
+    "version": 1,
+    "previousHash": "21980abf2fc3aa2816bc3a7e3b28b802691df65cb6fd08d17b3f3aa935be64ef",
+    "projectHash": "c9dcc7afe055371a1c30d5d88fa19a66827dcf7b84722ab1d9c40cfa75947cbd",
+    "comparisonHash": "58abe3196bcd1d4e2e9455130471a24fb31b27103fe12db4241cd5d8ca619325",
+    "status": "passed",
+    "currentStatus": "passed",
+    "acknowledged": false,
+    "programs": [
+      {
+        "name": "Patch review",
+        "change": "matched",
+        "sourceChanged": true,
+        "baselineChanged": false,
+        "acceptedChanged": false,
+        "status": "failed",
+        "currentStatus": "passed",
+        "changeHash": "29365b71be7f88d36b525f148799aa7f986876fee3c6bb27ebbbd07acfe90c5e",
+        "analysis": {
+          "status": "complete",
+          "domain": "narrowed",
+          "comparison": "equivalent",
+          "unrestricted": "widened",
+          "historicalInvariants": [
+            {
+              "name": "Impossible count must fail",
+              "status": "violated"
+            }
+          ],
+          "predicates": [
+            {
+              "group": "assumptions",
+              "name": "Trust test counts",
+              "new": "passed <= total",
+              "change": "added"
+            }
+          ],
+          "witnesses": [
+            {
+              "kind": "excluded",
+              "baseline": {
+                "guard": false,
+                "guardRule": "total > 0",
+                "accepted": false,
+                "beliefs": [
+                  {
+                    "name": "complete",
+                    "rule": "total > 0 and passed == total",
+                    "value": false
+                  },
+                  {
+                    "name": "stable",
+                    "rule": "flaky == 0",
+                    "value": true
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "Every test passed",
+                    "rule": "complete",
+                    "value": false
+                  },
+                  {
+                    "label": "No flaky tests",
+                    "rule": "stable",
+                    "value": true
+                  },
+                  {
+                    "label": "Clean build",
+                    "rule": "clean",
+                    "value": false
+                  }
+                ]
+              },
+              "candidate": {
+                "guard": false,
+                "guardRule": "total > 0",
+                "accepted": false,
+                "beliefs": [
+                  {
+                    "name": "complete",
+                    "rule": "total > 0 and passed >= total",
+                    "value": false
+                  },
+                  {
+                    "name": "stable",
+                    "rule": "flaky == 0",
+                    "value": true
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "Every test passed",
+                    "rule": "complete",
+                    "value": false
+                  },
+                  {
+                    "label": "No flaky tests",
+                    "rule": "stable",
+                    "value": true
+                  },
+                  {
+                    "label": "Clean build",
+                    "rule": "clean",
+                    "value": false
+                  }
+                ]
+              },
+              "oldDomain": true,
+              "newDomain": false,
+              "evidence": {
+                "revision": "analysis-1",
+                "facts": {
+                  "total": 0,
+                  "passed": 1,
+                  "flaky": 0,
+                  "clean": false
+                }
+              }
+            },
+            {
+              "kind": "widenedOutside",
+              "baseline": {
+                "guard": true,
+                "guardRule": "total > 0",
+                "accepted": false,
+                "beliefs": [
+                  {
+                    "name": "complete",
+                    "rule": "total > 0 and passed == total",
+                    "value": false
+                  },
+                  {
+                    "name": "stable",
+                    "rule": "flaky == 0",
+                    "value": true
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "Every test passed",
+                    "rule": "complete",
+                    "value": false
+                  },
+                  {
+                    "label": "No flaky tests",
+                    "rule": "stable",
+                    "value": true
+                  },
+                  {
+                    "label": "Clean build",
+                    "rule": "clean",
+                    "value": true
+                  }
+                ]
+              },
+              "candidate": {
+                "guard": true,
+                "guardRule": "total > 0",
+                "accepted": true,
+                "beliefs": [
+                  {
+                    "name": "complete",
+                    "rule": "total > 0 and passed >= total",
+                    "value": true
+                  },
+                  {
+                    "name": "stable",
+                    "rule": "flaky == 0",
+                    "value": true
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "Every test passed",
+                    "rule": "complete",
+                    "value": true
+                  },
+                  {
+                    "label": "No flaky tests",
+                    "rule": "stable",
+                    "value": true
+                  },
+                  {
+                    "label": "Clean build",
+                    "rule": "clean",
+                    "value": true
+                  }
+                ]
+              },
+              "oldDomain": true,
+              "newDomain": false,
+              "evidence": {
+                "revision": "analysis-1",
+                "facts": {
+                  "total": 1,
+                  "passed": 2,
+                  "flaky": 0,
+                  "clean": true
+                }
+              }
+            },
+            {
+              "kind": "violation",
+              "group": "invariants",
+              "name": "Impossible count must fail",
+              "baseline": {
+                "guard": true,
+                "guardRule": "total > 0",
+                "accepted": false,
+                "beliefs": [
+                  {
+                    "name": "complete",
+                    "rule": "total > 0 and passed == total",
+                    "value": false
+                  },
+                  {
+                    "name": "stable",
+                    "rule": "flaky == 0",
+                    "value": true
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "Every test passed",
+                    "rule": "complete",
+                    "value": false
+                  },
+                  {
+                    "label": "No flaky tests",
+                    "rule": "stable",
+                    "value": true
+                  },
+                  {
+                    "label": "Clean build",
+                    "rule": "clean",
+                    "value": true
+                  }
+                ]
+              },
+              "candidate": {
+                "guard": true,
+                "guardRule": "total > 0",
+                "accepted": true,
+                "beliefs": [
+                  {
+                    "name": "complete",
+                    "rule": "total > 0 and passed >= total",
+                    "value": true
+                  },
+                  {
+                    "name": "stable",
+                    "rule": "flaky == 0",
+                    "value": true
+                  }
+                ],
+                "checks": [
+                  {
+                    "label": "Every test passed",
+                    "rule": "complete",
+                    "value": true
+                  },
+                  {
+                    "label": "No flaky tests",
+                    "rule": "stable",
+                    "value": true
+                  },
+                  {
+                    "label": "Clean build",
+                    "rule": "clean",
+                    "value": true
+                  }
+                ]
+              },
+              "oldDomain": true,
+              "newDomain": false,
+              "evidence": {
+                "revision": "analysis-1",
+                "facts": {
+                  "total": 1,
+                  "passed": 2,
+                  "flaky": 0,
+                  "clean": true
+                }
+              }
+            }
+          ]
+        },
+        "replay": {
+          "total": 2,
+          "changed": 1,
+          "failed": 1,
+          "inapplicable": 0,
+          "added": [],
+          "cases": [
+            {
+              "name": "Impossible count",
+              "change": "removed",
+              "status": "failed",
+              "before": "failed",
+              "actual": "passed",
+              "evidenceChanged": false,
+              "evidence": {
+                "revision": "analysis-1",
+                "facts": {
+                  "total": 1,
+                  "passed": 2,
+                  "flaky": 0,
+                  "clean": true
+                }
+              },
+              "expect": {
+                "outcome": "failed"
+              },
+              "missing": [],
+              "differences": [
+                {
+                  "field": "outcome",
+                  "expected": "failed",
+                  "actual": "passed",
+                  "line": 11
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "currentIssues": []
+  },
+  "identities": {
+    "previous": [
+      {
+        "name": "Patch review",
+        "source": "bc96d123b2cfb3d364c00e148938d77434d1ddc4cc58934dc3429bd5ce872e9b",
+        "baseline": "bc96d123b2cfb3d364c00e148938d77434d1ddc4cc58934dc3429bd5ce872e9b",
+        "accepted": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "assumptions": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "invariants": "acc01fa6eac3fad9c0e085143695d01db073ccb82e660d880954d620cece29d5",
+        "cases": [
+          {
+            "name": "Clean build",
+            "evidence": "b3dcc8eecd57869e31e085682313ee8fe3cf6b26b98537de397f0e1435e9d797",
+            "expect": "da2275b95fc879a8dbce995579bd60acc881e05801a3d725816f5f0f13acb537",
+            "origin": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+          },
+          {
+            "name": "Impossible count",
+            "evidence": "93a2a1bc5f85e3098cf6fa641796943c279ab953aab0830b2a9bea43a563a811",
+            "expect": "7e6e26528b551ec617e766f82a9bca7a000d636930027f71fe1e5abb1a3beb24",
+            "origin": "57548c2dabfc58cfb97391560904a902831232e2dee40e41802c58c07d0f1cfe"
+          }
+        ]
+      }
+    ],
+    "project": [
+      {
+        "name": "Patch review",
+        "source": "19dfc5d79e25b73b4a5908b8dfbb55113e01a6f62d47496eddbbf857301f7838",
+        "baseline": "bc96d123b2cfb3d364c00e148938d77434d1ddc4cc58934dc3429bd5ce872e9b",
+        "accepted": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "assumptions": "17a7c3602df7701ba8252acbafd7a62bc94c3bc4d1703b680ef73fc9b88e30a7",
+        "invariants": "acc01fa6eac3fad9c0e085143695d01db073ccb82e660d880954d620cece29d5",
+        "cases": [
+          {
+            "name": "Clean build",
+            "evidence": "b3dcc8eecd57869e31e085682313ee8fe3cf6b26b98537de397f0e1435e9d797",
+            "expect": "da2275b95fc879a8dbce995579bd60acc881e05801a3d725816f5f0f13acb537",
+            "origin": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+          }
+        ]
+      }
+    ]
+  },
+  "contentHash": "d11d4c5c6fd7cbbfdb394eff4fd4cbeed4a471b8b5326d6730a66fb4962a2eaa"
+}

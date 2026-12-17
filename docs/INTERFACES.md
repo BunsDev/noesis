@@ -48,3 +48,7 @@ Use `noesis analyze PROGRAM.noe [--baseline OLD.noe] [--policy POLICY.json] [--j
 ## Project interfaces
 
 See [commands and SDK examples](PROJECTS.md). The server exposes only the in-memory operations. Native file operations belong to the [desktop host](EDITOR.md). A verification report captures the input identities and results. Retain its matching project to reproduce the inputs. Use the review status for automation, including when the count of failing cases is zero.
+
+## Portable artifact review
+
+See [the version 1 bundle](BUNDLES.md) for independent verification, size and solver limits. The [CLI, Node and HTTP interfaces](BUNDLE_CLI.md) share the same ledger-free Rust operations. Keep supplied claims separate from local computations. Opening or extracting a bundle does not verify the policy.

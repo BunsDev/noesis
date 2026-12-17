@@ -8,9 +8,9 @@ Engineering notes for the Noesis Editor in `apps/editor`: what it is for, how it
 
 The editor is the third way to reach the Noesis core, after the CLI and the browser workbench. It exists to try the language and its use cases in a native window: write a program, supply a report, decide one grant, and read the record.
 
-Version 0.4.0 compares complete project snapshots as well as pinned program sources. Every decision, diagnostic, digest and comparison on screen is produced by `noesis-core`, the same crate the CLI and the workbench use, so a record made in the editor verifies under `noesis verify-file` and the other way round.
+Version 0.5.0 compares complete project snapshots as well as pinned program sources. Every decision, diagnostic, digest and comparison on screen is produced by `noesis-core`, the same crate the CLI and the workbench use, so a record made in the editor verifies under `noesis verify-file` and the other way round.
 
-| In scope for 0.4.0 | Out of scope for 0.4.0 |
+| In scope for 0.5.0 | Out of scope for 0.5.0 |
 | --- | --- |
 | Check, preview, grant, denial, fork, compare, history, verify, export | Model proposals |
 | Scoped project files and standalone examples | In-place saves to arbitrary filesystem paths |
@@ -100,9 +100,13 @@ Files are kept under the key `noesis.editor.workspace.v1`, at most 40 files, wit
 
 ### Decision projects
 
-The [project workflow](../apps/editor/README.md#keep-a-regression) uses the same static `ui/projects.js`, `ui/project-files.js` and `ui/projects.css` in both apps. The desktop host owns the scoped file library. The browser implements revision-checked saves in an IndexedDB transaction and uses downloads and file imports for portable copies. Each interface stores unsaved projects in a separate IndexedDB store. Recovery opens a new draft with its own storage identifier, preserving the original copy until explicit discard. A successful explicit save clears only that new draft. The macOS app identifier stays `dev.opencoven.noesis.editor` across versions, so the ledger under `~/Library/Application Support/dev.opencoven.noesis.editor/` and earlier standalone drafts carry over. The standalone workspace and decision ledger stay separate.
+The [project workflow](../apps/editor/README.md#keep-a-regression) uses the same static `ui/projects.js`, `ui/project-files.js` and `ui/projects.css` in both apps. The desktop host owns the scoped file library. The browser implements revision-checked saves in an IndexedDB transaction and uses downloads and file imports for portable copies. Each interface stores unsaved projects in a separate IndexedDB store. Recovery opens a new draft with its own storage identifier, preserving the original copy until explicit discard. A successful explicit save clears only that new draft. The Noesis Review identifier is `dev.opencoven.noesis.review`. Earlier ledgers and standalone drafts stay in their existing applications. Project files follow the shared library convention. The standalone workspace and decision ledger stay separate.
 
 A source, policy, baseline or suite change clears displayed results and advances a revision before scheduling tests and full review. An open case form shows an untested state. Separate queues for tests, review and discovery suppress superseded work. Browser requests use abort signals. A native task already dispatched can finish, but only its current revision may update the screen. Results are paged in groups of 20, placing failed or changed cases first. Reports and captured origins come from the Rust engine.
+
+### Portable verification
+
+The shared [reviewer](BUNDLE_EDITOR.md) opens a frozen artifact. The desktop can read regular bundle files in the selected project library and export fresh copies. The browser uses local file import and downloads. Editing explicitly copies snapshots into the project workspace. A review never grants an assessment.
 
 ### Historical review
 

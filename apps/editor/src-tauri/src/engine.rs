@@ -14,7 +14,6 @@ use noesis_core::{
 };
 use serde_json::{Map, Value, json};
 use std::{
-    fs::OpenOptions,
     io::Write,
     path::PathBuf,
     sync::{Mutex, MutexGuard},
@@ -109,7 +108,7 @@ impl Engine {
             op if noesis_core::authoring::supports(op) => {
                 noesis_core::authoring::dispatch(op, input)
             }
-            "projectFiles" | "projectSave" | "projectOpen" => {
+            "projectBundleOpen" | "projectFiles" | "projectSave" | "projectOpen" => {
                 crate::files::operate(&self.projects, op, input)
             }
             "about" => Ok(json!({
@@ -202,25 +201,23 @@ impl Engine {
         }
         let failed = |_| Diagnostic::new("export", "Could not write to the downloads folder");
         std::fs::create_dir_all(&self.exports).map_err(failed)?;
+        let mut temp = tempfile::NamedTempFile::new_in(&self.exports).map_err(failed)?;
+        temp.write_all(contents.as_bytes()).map_err(failed)?;
+        temp.as_file().sync_all().map_err(failed)?;
+        let (stem, suffix) = name
+            .strip_suffix(".noesis-bundle.json")
+            .map_or((stem, extension), |prefix| (prefix, "noesis-bundle.json"));
         for n in 0..100 {
             let file_name = if n == 0 {
                 name.to_owned()
             } else {
-                format!("{stem}-{n}.{extension}")
+                format!("{stem}-{n}.{suffix}")
             };
             let path = self.exports.join(file_name);
-            match OpenOptions::new().write(true).create_new(true).open(&path) {
-                Ok(mut file) => {
-                    // A file that could not be written whole is removed, not left cut short.
-                    if let Err(e) = file.write_all(contents.as_bytes()) {
-                        drop(file);
-                        let _ = std::fs::remove_file(&path);
-                        return Err(failed(e));
-                    }
-                    return Ok(json!({ "path": path.to_string_lossy() }));
-                }
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(e) => return Err(failed(e)),
+            match temp.persist_noclobber(&path) {
+                Ok(_) => return Ok(json!({ "path": path.to_string_lossy() })),
+                Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => temp = e.file,
+                Err(e) => return Err(failed(e.error)),
             }
         }
         Err(Diagnostic::new("export", "Too many files share this name"))

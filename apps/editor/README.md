@@ -1,6 +1,6 @@
 # Noesis Editor
 
-A desktop editor for Noesis programs, evidence reports and decision records. Version 0.4.0.
+A desktop editor for Noesis programs, evidence reports and decision records. Version 0.5.0. Open **Projects → Impossible count** to [review a portable artifact](../../docs/BUNDLE_EDITOR.md). The Noesis Review application uses a separate application identifier.
 
 ![The Noesis Editor window: files in the sidebar, a program in the editor, the decision preview below it and the decision path on the right](../../docs/images/editor/window.png)
 
@@ -51,7 +51,7 @@ The first build compiles the desktop toolchain and takes a few minutes. Later st
 When the window opens, the terminal prints one line confirming the interface reached the host and naming the ledger in use:
 
 ```text
-Noesis Editor  interface connected  ledger /Users/you/Library/Application Support/dev.opencoven.noesis.editor/ledger.sqlite
+Noesis Editor  interface connected  ledger /Users/you/Library/Application Support/dev.opencoven.noesis.review/ledger.sqlite
 ```
 
 ## Keep a regression
@@ -307,7 +307,7 @@ stateDiagram-v2
 
 | What | Where | Notes |
 | --- | --- | --- |
-| Decisions | A SQLite ledger. By default `ledger.sqlite` in the application data directory, for example `~/Library/Application Support/dev.opencoven.noesis.editor/` on macOS. | Plaintext and append-only. Same format as the CLI and the workbench. |
+| Decisions | A SQLite ledger. By default `ledger.sqlite` in the application data directory, for example `~/Library/Application Support/dev.opencoven.noesis.review/` on macOS. | Plaintext and append-only. Same format as the CLI and the workbench. |
 | Project files | `~/Noesis Projects` or `NOESIS_PROJECTS` | JSON files, up to 32 MiB each. The library shows files ending in `.noesis.json`. |
 | Unsaved project drafts | IndexedDB | Separate recovery copies within the window data store. |
 | Standalone files you edit | The window's local storage | Not written to disk until you export them. Up to 40 files. `fork.noe` and `fork.json` belong to the current fork and are rewritten by each new one. |

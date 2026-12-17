@@ -296,3 +296,45 @@ dialog.projects.pj-native {
 .projects .pj-history-tabs button {
   padding-inline: 2px;
 }
+.projects .pj-bundle {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(18px, 4vw, 56px);
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: clamp(18px, 4vw, 52px) 24px 72px;
+  overflow: auto;
+}
+.projects .pj-bundle > .pj-stack {
+  gap: 20px;
+}
+.projects .pj-bundle-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 16px;
+  padding: 15px 18px;
+  background: var(--pj-wash);
+  border-radius: 10px;
+  border-left: 4px solid currentColor;
+}
+.projects .pj-bundle .pj-card {
+  padding: 18px;
+  gap: 12px;
+}
+.projects .pj-library .pj-card {
+  background: var(--pj-wash);
+  padding: 18px;
+}
+.projects .pj-library .pj-card strong {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 740px) {
+  .projects .pj-bundle {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 14px 48px;
+  }
+}

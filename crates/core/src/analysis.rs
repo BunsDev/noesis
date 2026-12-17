@@ -14,7 +14,7 @@ mod explore;
 mod history;
 pub use explore::{explain, generate};
 pub(crate) use history::distinguishes;
-pub use history::historical;
+pub use history::{check_witness, historical};
 
 fn fields(v: &Value, context: &str, allowed: &[&str]) -> Result<()> {
     let obj = v

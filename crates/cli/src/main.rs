@@ -1,4 +1,5 @@
 mod analysis;
+mod bundle;
 mod model;
 mod projects;
 mod server;
@@ -15,7 +16,11 @@ use serde_json::{Value, json};
 use std::{error::Error, fs, process::ExitCode};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-const HELP: &str = "Noesis 0.4 · local decision workbench
+const HELP: &str = "Noesis 0.5 · local decision workbench
+  noesis bundle create PROJECT [--preview]
+  noesis bundle compare EARLIER CURRENT [--acknowledge HASH] [--preview]
+  noesis bundle inspect|verify|review BUNDLE [--json]
+  noesis bundle extract BUNDLE --output NEW_DIRECTORY
   noesis review-history EARLIER CURRENT [--acknowledge HASH] [--json]
   noesis capture-history EARLIER CURRENT --program NAME --input CASE.json --comparison-hash HASH
   noesis example-project > project.noesis.json
@@ -74,6 +79,10 @@ struct Args {
     acknowledge: Option<String>,
     #[arg(long)]
     comparison_hash: Option<String>,
+    #[arg(long)]
+    output: Option<String>,
+    #[arg(long)]
+    preview: bool,
     words: Vec<String>,
 }
 macro_rules! example{
@@ -177,6 +186,13 @@ fn command() -> Result<u8> {
         return Ok(0);
     }
     let cmd = cmd.as_str();
+    if cmd == "bundle" {
+        return Ok(bundle::command(&v, args));
+    }
+    ensure(
+        !v.preview && v.output.is_none(),
+        "Only bundle accepts --preview or --output",
+    )?;
     if matches!(cmd, "review-history" | "capture-history") {
         return projects::historical(&v, cmd, args);
     }

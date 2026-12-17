@@ -3,6 +3,11 @@ import type {
   AnalysisRequest,
   AnalysisResult,
   Attempt,
+  BundleExample,
+  BundleInput,
+  BundleInspection,
+  BundleRequest,
+  BundleVerification,
   CaptureRequest,
   ChangeRequest,
   Comparison,
@@ -23,6 +28,7 @@ import type {
   ReviewReport,
   SnapshotPair,
   Validation,
+  VerificationBundle,
 } from "./contracts.js";
 
 export type * from "./contracts.js";
@@ -117,3 +123,20 @@ export const historicalReview = (request: SnapshotPair & { acknowledgement?: str
   invoke<HistoricalReport>("historicalReview", request);
 export const historicalCapture = (request: HistoricalCapture) =>
   invoke<Project>("historicalCapture", request);
+
+export const bundleCreate = (request: BundleRequest) =>
+  invoke<VerificationBundle>("bundleCreate", request);
+export const bundleExample = (request: BundleExample) =>
+  invoke<VerificationBundle>("bundleExample", request);
+export const bundleInspect = (request: BundleInput) =>
+  invoke<BundleInspection>("bundleInspect", request);
+export const bundleVerify = (request: BundleInput) =>
+  invoke<BundleVerification>("bundleVerify", request);
+/** Return separate snapshot values in memory. The caller chooses where to write them. */
+export function bundleExtract(request: BundleInput) {
+  const { bundle, integrity } = bundleInspect(request);
+  if (!integrity)
+    throw new Diagnostic("Extraction refused. Check bundle integrity.", undefined, "bundle");
+  const { previous, project } = bundle;
+  return previous ? { previous, project } : { project };
+}
