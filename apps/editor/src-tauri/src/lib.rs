@@ -1,4 +1,4 @@
-//! Noesis Editor: a Tauri shell over the Noesis core.
+//! Noesis Review: a Tauri shell over the Noesis core.
 //!
 //! The interface in `../ui` has one way to reach the host: the `noesis`
 //! command below. Every operation it accepts lives in [`engine`].
@@ -32,7 +32,7 @@ async fn noesis(
     if op == "about" {
         // One line per interface start, so a terminal shows the WebView reached the host.
         eprintln!(
-            "Noesis Editor  interface connected  ledger {}",
+            "Noesis Review  interface connected  ledger {}",
             engine.ledger()
         );
     }
@@ -73,5 +73,5 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![noesis])
         .run(tauri::generate_context!())
-        .expect("failed to launch Noesis Editor");
+        .expect("failed to launch Noesis Review");
 }

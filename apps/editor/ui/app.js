@@ -1,4 +1,4 @@
-/* Noesis Editor — dependency-free interface.
+/* Noesis Review — dependency-free interface.
    Every decision is made by the Rust core behind one host command. This file
    edits text, asks the host, and renders what came back. */
 import { createProjects } from './projects.js';
@@ -17,7 +17,7 @@ const invoke = window.__TAURI__?.core?.invoke ?? null;
 
 /* One way to the host. A failure is always a diagnostic: { message, phase, line?, column? }. */
 async function call(op, input = null) {
-  if (!invoke) throw { phase: 'shell', message: 'The host is not connected. Open this interface with the Noesis Editor desktop shell.' };
+  if (!invoke) throw { phase: 'shell', message: 'The host is not connected. Open this interface with the Noesis Review desktop shell.' };
   try { return await invoke('noesis', { op, input }); }
   catch (error) { throw error && typeof error === 'object' && 'message' in error ? error : { phase: 'shell', message: String(error) }; }
 }
@@ -501,7 +501,7 @@ function renderOutput() {
     banner = `<div class="review-banner"><span>Forking ${escapeHTML(short(state.fork.parent))} · edit ${FORK_EVIDENCE}, then decide the grant</span><span><button id="banner-leave"${busy ? ' disabled' : ''}>Leave the fork</button></span></div>`;
   }
   let content;
-  if (!invoke) content = `<div class="diagnostic-card"><strong>Host not connected</strong><p>This interface is the Noesis Editor's window content. Start it with <code>cargo tauri dev</code> from <code>apps/editor</code>.</p></div>`;
+  if (!invoke) content = `<div class="diagnostic-card"><strong>Host not connected</strong><p>This interface is the Noesis Review window content. Start it with <code>cargo tauri dev</code> from <code>apps/editor</code>.</p></div>`;
   else if (!s) {
     const where = diagnosticFile();
     content = diagnostic
@@ -770,7 +770,7 @@ function renameDialog() {
 }
 
 function aboutDialog() {
-  showDialog('Noesis Editor', `<div class="dialog-kicker">VERSION ${escapeHTML(about?.version || '0.6.0')}</div><p><strong>Projects</strong> runs hypothetical regression tests and checks policies against your rules. These checks never grant permission or create receipts.</p><p><strong>Standalone decisions</strong> use the Rust core and a local ledger. A granted assessment runs the declared checks in WebAssembly. A pass describes supplied facts and cannot establish that an external test ran.</p><p><strong>Storage</strong> · Save project writes a project file. Standalone drafts and recovery copies stay in this window’s data store.</p><div class="runtime-detail">Engine <code>${escapeHTML(about?.engine || 'noesis/0.1')}</code> · Ledger <code>${escapeHTML(about?.ledger || 'not connected')}</code></div><div class="dialog-actions"><button class="button primary" data-close>Back to the draft</button></div>`);
+  showDialog('Noesis Review', `<div class="dialog-kicker">VERSION ${escapeHTML(about?.version || '0.6.0')}</div><p><strong>Projects</strong> runs hypothetical regression tests and checks policies against your rules. These checks never grant permission or create receipts.</p><p><strong>Standalone decisions</strong> use the Rust core and a local ledger. A granted assessment runs the declared checks in WebAssembly. A pass describes supplied facts and cannot establish that an external test ran.</p><p><strong>Storage</strong> · Save project writes a project file. Standalone drafts and recovery copies stay in this window’s data store.</p><div class="runtime-detail">Engine <code>${escapeHTML(about?.engine || 'noesis/0.1')}</code> · Ledger <code>${escapeHTML(about?.ledger || 'not connected')}</code></div><div class="dialog-actions"><button class="button primary" data-close>Back to the draft</button></div>`);
 }
 
 function shortcutsDialog() {

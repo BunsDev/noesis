@@ -472,7 +472,9 @@ pub(crate) fn valid_title(s: &str) -> bool {
     !s.trim().is_empty() && s.encode_utf16().count() <= 120 && !s.chars().any(unprintable)
 }
 
-fn unprintable(c: char) -> bool {
+/// Characters that can hide, reorder or break displayed text: controls, format
+/// characters such as zero-width and direction marks, and line separators.
+pub fn unprintable(c: char) -> bool {
     matches!(
         get_general_category(c),
         GC::Control | GC::Format | GC::LineSeparator | GC::ParagraphSeparator

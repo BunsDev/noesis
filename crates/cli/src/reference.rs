@@ -1,4 +1,4 @@
-use super::{Args, Result, analysis, projects, text};
+use super::{Args, Result, analysis, plain_value, projects, safe_json, text};
 use noesis_core::{authoring::dispatch, ensure, json::parse};
 use serde_json::{Value, json};
 
@@ -57,8 +57,11 @@ pub(super) fn command(v: &Args, args: &[String]) -> Result<u8> {
             }
             let report = dispatch("referenceVerify", &req)?;
             if v.json {
-                println!("{report}");
+                println!("{}", safe_json(report.to_string()));
             } else {
+                // Names, reasons and values can come from either file.
+                let mut report = report.clone();
+                plain_value(&mut report);
                 println!("Reference {expected} · {}", text(&report["status"]));
                 println!(
                     "Sender · {} · policy {}",
@@ -91,10 +94,11 @@ pub(super) fn command(v: &Args, args: &[String]) -> Result<u8> {
         }
         _ => return Err(super::HELP.into()),
     };
+    // Names and reasons can come from a file or from the local store.
     if v.json {
-        println!("{r}");
+        println!("{}", safe_json(r.to_string()));
     } else {
-        println!("{r:#}");
+        println!("{}", safe_json(format!("{r:#}")));
     }
     Ok(0)
 }

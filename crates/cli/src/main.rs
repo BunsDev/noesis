@@ -9,7 +9,7 @@ use noesis_core::{
     Diagnostic,
     compiler::Worker,
     ensure,
-    language::parse,
+    language::{parse, unprintable},
     ledger::{Ledger, default_path},
     runtime::{compare, plan, run, verify},
 };
@@ -103,7 +103,37 @@ fn examples() -> Value {
     ])
 }
 fn print_json(r: &Value) {
-    println!("{}", serde_json::to_string_pretty(r).unwrap())
+    println!("{}", safe_json(serde_json::to_string_pretty(r).unwrap()))
+}
+/// Output can quote received files and the local reference store. JSON already
+/// escapes C0 controls. Escape the other characters that can drive or disguise
+/// the terminal, such as DEL, C1 controls and direction marks. The JSON stays
+/// equivalent.
+fn safe_json(json: String) -> String {
+    let unsafe_char = |c: char| c > '\u{1f}' && unprintable(c);
+    if !json.chars().any(unsafe_char) {
+        return json;
+    }
+    let mut out = String::with_capacity(json.len() + 32);
+    for c in json.chars() {
+        if unsafe_char(c) {
+            for unit in c.encode_utf16(&mut [0; 2]) {
+                out.push_str(&format!("\\u{unit:04x}"));
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+/// Escape every string in a report before it is rendered as text.
+fn plain_value(v: &mut Value) {
+    match v {
+        Value::String(s) if s.chars().any(|c| c != '\n' && unprintable(c)) => *s = plain(s),
+        Value::Array(items) => items.iter_mut().for_each(plain_value),
+        Value::Object(fields) => fields.values_mut().for_each(plain_value),
+        _ => {}
+    }
 }
 fn text(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
@@ -173,12 +203,12 @@ fn validate(r: &Value) -> Result<u8> {
     Ok(if result["verified"] == true { 0 } else { 3 })
 }
 /// Error text can quote a received file, such as an unknown field name. Show
-/// control and direction characters as escapes so a file cannot drive the terminal.
+/// control, format and separator characters as escapes so a file cannot drive
+/// or disguise the terminal.
 fn plain(message: &str) -> String {
     let mut out = String::with_capacity(message.len());
     for c in message.chars() {
-        let hidden = matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
-        if (c.is_control() && c != '\n') || hidden {
+        if c != '\n' && unprintable(c) {
             out.push_str(&format!("\\u{{{:x}}}", c as u32));
         } else {
             out.push(c);
@@ -362,4 +392,26 @@ fn command() -> Result<u8> {
         _ => unreachable!(),
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn output_escapes_keep_equivalent_json() {
+        let value = json!({"name":"a\u{1b}b\u{7f}\u{9b}\u{202e}\u{e0001}\nc"});
+        let shown = safe_json(value.to_string());
+        assert!(
+            !shown.chars().any(|c| c > '\u{1f}' && unprintable(c)),
+            "{shown}"
+        );
+        assert!(shown.contains("\\udb40\\udc01"), "{shown}");
+        assert_eq!(serde_json::from_str::<Value>(&shown).unwrap(), value);
+        let mut text = value.clone();
+        plain_value(&mut text);
+        assert_eq!(
+            text["name"],
+            "a\\u{1b}b\\u{7f}\\u{9b}\\u{202e}\\u{e0001}\nc"
+        );
+    }
 }
