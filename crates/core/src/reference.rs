@@ -3,7 +3,7 @@ use crate::{Diagnostic, Result, bundle, ensure, historical, json::parse, ledger:
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::{Value, json};
 use std::{
-    os::unix::fs::DirBuilderExt,
+    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
     path::PathBuf,
     sync::atomic::{AtomicBool, Ordering},
 };
@@ -47,7 +47,17 @@ fn open() -> Result<Connection> {
         .mode(0o700)
         .create(&root)
         .map_err(storage)?;
-    let db = Connection::open(root.join("references.sqlite3")).map_err(storage)?;
+    let file = root.join("references.sqlite3");
+    // The store holds facts and source in plaintext. Create it owner-only even
+    // when the directory already existed with wider permissions. SQLite gives
+    // its journal the same mode.
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .mode(0o600)
+        .open(&file)
+        .map_err(storage)?;
+    let db = Connection::open(file).map_err(storage)?;
     db.execute_batch("PRAGMA synchronous=FULL;
     CREATE TABLE IF NOT EXISTS snapshots(hash TEXT PRIMARY KEY, body BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS decisions(id INTEGER PRIMARY KEY,name TEXT NOT NULL,hash TEXT NOT NULL,prior INTEGER NOT NULL,reason TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
@@ -84,9 +94,17 @@ fn read(db: &Connection, id: i64, expected: &str, cancel: &AtomicBool) -> Result
 fn field<'a>(v: &'a Value, k: &str) -> Result<&'a str> {
     v[k].as_str()
         .filter(|s| {
-            !s.is_empty() && s.trim() == *s && s.len() <= 256 && !s.chars().any(char::is_control)
+            !s.is_empty()
+                && s.trim() == *s
+                && s.len() <= 256
+                && !s.chars().any(crate::language::unprintable)
         })
-        .ok_or_else(|| Diagnostic::new("reference", format!("Expected {k} (1–256 bytes)")))
+        .ok_or_else(|| {
+            Diagnostic::new(
+                "reference",
+                format!("Expected printable {k} (1–256 bytes, no surrounding spaces)"),
+            )
+        })
 }
 fn revision(v: &Value, k: &str) -> Result<i64> {
     v[k].as_i64()
@@ -259,6 +277,25 @@ mod tests {
         let mut v = request();
         v["bundle"] = json!("{\"version\":1,\"version\":2}");
         assert!(verify(&v, &AtomicBool::new(false)).is_err());
+    }
+    #[test]
+    fn names_and_reasons_reject_invisible_and_direction_characters() {
+        let snapshot = parse(include_bytes!("../../../examples/decision-lab.noesis.json")).unwrap();
+        let hash = digest(&snapshot);
+        let mut db = Connection::open_in_memory().unwrap();
+        let cancel = AtomicBool::new(false);
+        for (name, reason) in [
+            ("Release\u{200b}", "zero-width lookalike"),
+            ("Safe\u{202e}esaeler", "direction override"),
+            ("Release", "reason\u{2028}second line"),
+            ("Release\u{2066}", "isolate"),
+            ("Release", "soft\u{ad}hyphen"),
+        ] {
+            let request =
+                json!({"project":snapshot,"expected":hash,"prior":0,"name":name,"reason":reason});
+            let error = accept(&mut db, &request, &cancel).unwrap_err();
+            assert_eq!(error.phase, "reference", "{name:?} {reason:?}");
+        }
     }
     #[test]
     fn completed_proofs_are_scoped_to_ordered_solver_inputs() {

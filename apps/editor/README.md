@@ -1,8 +1,8 @@
-# Noesis Editor
+# Noesis Review
 
 A desktop editor for Noesis programs, evidence reports and decision records. Version 0.6.0. Open **Projects → Impossible count** to [review a portable artifact](../../docs/BUNDLE_EDITOR.md). The Noesis Review application uses a separate application identifier.
 
-![The Noesis Editor window: files in the sidebar, a program in the editor, the decision preview below it and the decision path on the right](../../docs/images/editor/window.png)
+![The Noesis Review window: files in the sidebar, a program in the editor, the decision preview below it and the decision path on the right](../../docs/images/editor/window.png)
 
 You write a rule, supply a report, grant or withhold one assessment, and read the record that was kept. Every result on screen comes from the Noesis Rust core. The window only edits text and shows what the core returned.
 
@@ -51,7 +51,7 @@ The first build compiles the desktop toolchain and takes a few minutes. Later st
 When the window opens, the terminal prints one line confirming the interface reached the host and naming the ledger in use:
 
 ```text
-Noesis Editor  interface connected  ledger /Users/you/Library/Application Support/dev.opencoven.noesis.review/ledger.sqlite
+Noesis Review  interface connected  ledger /Users/you/Library/Application Support/dev.opencoven.noesis.review/ledger.sqlite
 ```
 
 ## Keep a regression

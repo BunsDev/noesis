@@ -1,8 +1,8 @@
 # Editor notes
 
-Engineering notes for the Noesis Editor in `apps/editor`: what it is for, how it is built, why it is built that way, and what is known to be missing. For using the editor, read its [README](../apps/editor/README.md).
+Engineering notes for Noesis Review, the desktop application in `apps/editor`: what it is for, how it is built, why it is built that way, and what is known to be missing. For using the editor, read its [README](../apps/editor/README.md).
 
-![The Noesis Editor window](images/editor/window.png)
+![The Noesis Review window](images/editor/window.png)
 
 ## Purpose and scope
 
@@ -225,7 +225,7 @@ Notes:
 
 The frame follows Psyche Build's Coven shell. The mapping:
 
-| Psyche Build | Noesis Editor |
+| Psyche Build | Noesis Review |
 | --- | --- |
 | Overlay title bar, hidden title, window controls at 14, 25 | The same, in `tauri.macos.conf.json` |
 | 42 px title bar, 4 px rim, 12 px card radius | The same tokens in `ui/styles.css` |

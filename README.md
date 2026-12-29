@@ -126,7 +126,7 @@ Verification always prints JSON. A consistent failed decision verifies with exit
 
 ## Desktop editor
 
-![The Noesis Editor: a program, its decision preview and the decision path in one window](docs/images/editor/window.png)
+![Noesis Review: a program, its decision preview and the decision path in one window](docs/images/editor/window.png)
 
 The Noesis Review 0.6 desktop editor lives in [apps/editor](apps/editor/README.md). It drafts a program and a report, previews the decision as you type, records a grant or a denial, forks evidence, and verifies records, all through the same Rust core and ledger format as the CLI.
 

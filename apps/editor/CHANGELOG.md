@@ -1,6 +1,23 @@
 # Changelog
 
-Changes to the Noesis Editor. From 0.3.0 the editor shares the version of the Noesis workspace.
+Changes to Noesis Review, called Noesis Editor before 0.5.0. From 0.3.0 the application shares the version of the Noesis workspace.
+
+## 0.6.0
+
+### Added
+
+- **References.** Choose **Pin reference** on an open project to keep a complete copy of a policy you approved. Give it a name and a reason, check its digest and accept it. Accepted references are stored outside the projects folder and never change a ledger.
+- **My references.** The library lists every decision with its reason, revision, digest and the revision it replaced. Open a copy or export a reference as an ordinary project.
+- **Verify against reference.** When you review a bundle, choose one of your references. The result shows separately what the sender claimed, how the sender's starting point differs from your reference, and whether the candidate meets your reference. Export the reference review to keep it.
+- **Repair against reference.** Open the candidate with your reference as its earlier version, then save lost cases as regressions or restore programs as in History.
+- **Reviewer acknowledgement.** A candidate that passes but changes your reference can be accepted for that exact pair, artifact, engine and solver only.
+
+### Changed
+
+- Reusing a reference name offers **Replace reference**. The earlier revision stays available, and a replacement made elsewhere in the meantime asks you to inspect again.
+- **Import JSON** checks a project with the same strict reader as references.
+- Reference names and reasons must be printable. Zero-width, direction and line separator characters are refused, so two references cannot look the same.
+- The window title, the About dialog and the startup line now say Noesis Review everywhere. The identifier is unchanged.
 
 ## 0.5.0
 

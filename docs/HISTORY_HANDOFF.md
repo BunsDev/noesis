@@ -20,7 +20,7 @@ The 0.4 app uses a separate bundle identifier and retains the user-selected proj
 
 The implementation commit is `b948559991de68bc595505db6f3441a82852b6987b4d5f564b3bd1f5bffbdebd`. Its follow-up updates only this handoff and [the performance report](HISTORY_PERFORMANCE.md). Resolve the delivery commit with `git log -1 --format=%H -- docs/HISTORY_HANDOFF.md`. Version 0.4.0 identifies this local candidate. No push, hosted CI, merge, install or publication was performed.
 
-The qualified application was an optimized arm64 local build named Noesis History with its own identifier. Its ad hoc signature passed strict local verification. On main the app is the Noesis Editor with its existing identifier. Build it with `scripts/build-editor-macos.sh`. Distribution signing and notarization remain open.
+The qualified application was an optimized arm64 local build named Noesis History with its own identifier. Its ad hoc signature passed strict local verification. On main the app was then the Noesis Editor with its existing identifier. From 0.5.0 it is Noesis Review, `dev.opencoven.noesis.review`. Build it with `scripts/build-editor-macos.sh`. Distribution signing and notarization remain open.
 
 ### Observed desktop journey
 
